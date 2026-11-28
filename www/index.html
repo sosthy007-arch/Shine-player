@@ -108,6 +108,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
    <div class="muted">Device ID</div><strong id="deviceId">Chargement...</strong>
    <div class="toolbar"><button class="secondary" id="copyDevice">Copier l'identifiant</button></div>
    <div class="muted">Identifiant local de cet appareil, pas une adresse MAC.</div>
+   <div class="muted" id="deviceStatus">Connexion au serveur SHINE PLAYER...</div>
   </div>
  </div>
 </section>
@@ -152,7 +153,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 
 <section id="settings" class="panel hidden">
  <h3>⚙ Paramètres</h3>
- <div class="device"><p>Identifiant de cet appareil</p><strong id="deviceSettings"></strong></div>
+ <div class="device"><p>Identifiant de cet appareil</p><strong id="deviceSettings"></strong><div class="muted" id="deviceSettingsStatus">Vérification du statut...</div></div>
  <h4>Gestion de la playlist</h4>
  <div class="row"><button id="changePlaylist">Changer de playlist</button><button class="secondary" id="removePlaylist">Supprimer la playlist</button></div>
  <h4>Compte</h4><p class="muted">Les identifiants Xtream peuvent être conservés sur cet appareil.</p>
@@ -201,6 +202,40 @@ function deviceID(){
  return id;
 }
 const id=deviceID();$("deviceId").textContent=id;$("deviceSettings").textContent=id;
+const BACKEND_URL="https://shine-player-backend.onrender.com";
+function showDeviceStatus(text){
+  $("deviceStatus").textContent=text;
+  $("deviceSettingsStatus").textContent=text;
+}
+async function syncDevice(){
+  showDeviceStatus("Enregistrement de l'appareil auprès du serveur...");
+  try{
+    const registerResponse=await fetch(BACKEND_URL+"/api/devices/register",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({deviceId:id})
+    });
+    const registered=await registerResponse.json();
+    if(!registerResponse.ok||!registered.ok)throw new Error(registered.error||"Enregistrement impossible");
+    const statusResponse=await fetch(BACKEND_URL+"/api/devices/"+encodeURIComponent(id)+"/status",{cache:"no-store"});
+    const statusData=await statusResponse.json();
+    if(!statusResponse.ok||!statusData.ok)throw new Error(statusData.error||"Statut indisponible");
+    const device=statusData.device;
+    if(device.status==="active"){
+      const expiry=device.expiresAt?new Date(device.expiresAt).toLocaleDateString("fr-FR"):"Sans date d'expiration";
+      showDeviceStatus("Appareil activé · "+(device.plan==="annual"?"Abonnement annuel":"Accès à vie")+" · "+expiry);
+    }else if(device.status==="pending"){
+      showDeviceStatus("Appareil enregistré · En attente d'activation manuelle.");
+    }else if(device.status==="expired"){
+      showDeviceStatus("Abonnement expiré · Contactez l'administrateur.");
+    }else{
+      showDeviceStatus("Appareil désactivé · Contactez l'administrateur.");
+    }
+  }catch(error){
+    showDeviceStatus("Serveur temporairement indisponible. Le lecteur reste utilisable.");
+    console.warn("SHINE PLAYER device sync:",error);
+  }
+}
 
 function page(name){
  if(name==="plus")name="settings";
@@ -276,13 +311,22 @@ $("connectXtream").onclick=async()=>{
  try{
   const auth=await xtreamRequest("");
   if(!auth.user_info||Number(auth.user_info.auth)!==1)throw Error("Identifiants refusés");
-  const [liveData,vodData,seriesData]=await Promise.all([
-   xtreamRequest("get_live_streams"),xtreamRequest("get_vod_streams"),xtreamRequest("get_series")
+  const safeCategories=async action=>{
+   try{
+    const data=await xtreamRequest(action);
+    return Array.isArray(data)?data:[];
+   }catch(_){return []}
+  };
+  const [liveData,vodData,seriesData,liveCats,vodCats,seriesCats]=await Promise.all([
+   xtreamRequest("get_live_streams"),xtreamRequest("get_vod_streams"),xtreamRequest("get_series"),
+   safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")
   ]);
   if(!Array.isArray(liveData)||!Array.isArray(vodData)||!Array.isArray(seriesData))throw Error("Réponse du serveur IPTV invalide");
-  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamEndpoint("live",x.stream_id,"m3u8"),fallbackUrl:streamEndpoint("live",x.stream_id,"ts"),group:x.category_name||"TV",logo:x.stream_icon||""}));
-  movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||"Films",logo:x.stream_icon||""}));
-  series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||"Séries",logo:x.cover||""}));
+  const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
+  const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
+  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamEndpoint("live",x.stream_id,"m3u8"),fallbackUrl:streamEndpoint("live",x.stream_id,"ts"),group:x.category_name||liveCategoryNames.get(String(x.category_id))||"TV",logo:x.stream_icon||""}));
+  movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
+  series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
   save("xtream",{server,credentials});save("channels",channels);save("movies",movies);save("series",series);
   renderAll();$("xtream").classList.add("hidden");page("live");message("Connexion réussie : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries.");
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
@@ -397,6 +441,7 @@ channels=read("channels",[]);movies=read("movies",[]);series=read("series",[]);f
 const saved=read("xtream",null);
 if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved.credentials;$("server").value=server;$("username").value=credentials.username;$("password").value=credentials.password}
 renderAll();
+syncDevice();
 </script>
 </body>
 </html>
