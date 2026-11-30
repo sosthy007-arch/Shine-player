@@ -296,8 +296,16 @@ function apiUrl(action,extra={}){
  return u.toString();
 }
 async function xtreamRequest(action,extra={}){
- const r=await fetch(apiUrl(action,extra));if(!r.ok)throw Error("Serveur inaccessible (HTTP "+r.status+")");
- const data=await r.json();if(data&&data.user_info&&Number(data.user_info.auth)===0)throw Error("Identifiants refusés");return data;
+ const r=await fetch(BACKEND_URL+"/api/xtream",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({server,username:credentials.username,password:credentials.password,action,...extra})
+ });
+ let result;
+ try{result=await r.json()}catch(_){throw Error("Réponse invalide du serveur SHINE PLAYER")}
+ if(!r.ok||!result.ok)throw Error(result.error||("Erreur serveur HTTP "+r.status));
+ const data=result.data;
+ if(data&&data.user_info&&Number(data.user_info.auth)===0)throw Error("Identifiants refusés");
+ return data;
 }
 function streamEndpoint(kind,streamId,ext){
  const base=server.replace(/\/+$/,"");const u=new URL(base+"/"+kind+"/"+encodeURIComponent(credentials.username)+"/"+encodeURIComponent(credentials.password)+"/"+encodeURIComponent(streamId)+(ext?"."+ext:""));
