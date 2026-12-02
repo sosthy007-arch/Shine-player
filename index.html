@@ -319,22 +319,24 @@ $("connectXtream").onclick=async()=>{
  try{
   const auth=await xtreamRequest("");
   if(!auth.user_info||Number(auth.user_info.auth)!==1)throw Error("Identifiants refusés");
+  // Ne pas lancer de téléchargement global si les catégories sont indisponibles.
   const safeCategories=async action=>{
-   try{
-    const data=await xtreamRequest(action);
-    return Array.isArray(data)?data:[];
-   }catch(_){return []}
+   const data=await xtreamRequest(action);
+   if(!Array.isArray(data))throw Error("Catégories IPTV invalides ("+action+").");
+   return data;
   };
   const [liveCats,vodCats,seriesCats]=await Promise.all([
    safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")
   ]);
   const fetchCatalog=async(action,categories)=>{
-   if(!categories.length)return xtreamRequest(action);
+   // Sans identifiants de catégories, ne jamais demander le catalogue entier.
+   if(!categories.length)throw Error("Aucune catégorie reçue du fournisseur pour "+action+".");
    const combined=[];
    for(const category of categories){
     if(category.category_id===undefined||category.category_id===null)continue;
     const part=await xtreamRequest(action,{category_id:category.category_id});
-    if(Array.isArray(part))combined.push(...part);
+    if(!Array.isArray(part))throw Error("Réponse invalide pour la catégorie "+category.category_id+".");
+    combined.push(...part);
    }
    return combined;
   };
