@@ -380,8 +380,7 @@ function play(item){
  v.pause();v.removeAttribute("src");v.load();$("playingTitle").textContent=item.name;$("playStatus").textContent="Chargement du flux...";
  const isHls=/\.m3u8($|\?)/i.test(item.url);
  if(isHls&&window.Hls&&Hls.isSupported()){
-  hls=new Hls({enableWorker:true,lowLatencyMode:false,
-   manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2,fragLoadingMaxRetry:3});
+  hls=new Hls({enableWorker:true,lowLatencyMode:false});
   hls.loadSource(item.url);hls.attachMedia(v);
   hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>$("playStatus").textContent="Flux prêt : appuyez sur Lecture."));
   let triedFallback=false,recoveredMedia=false;
