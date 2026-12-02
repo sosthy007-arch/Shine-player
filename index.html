@@ -328,23 +328,40 @@ $("connectXtream").onclick=async()=>{
   const [liveCats,vodCats,seriesCats]=await Promise.all([
    safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")
   ]);
-  const fetchCatalog=async(action,categories)=>{
-   // Sans identifiants de catégories, ne jamais demander le catalogue entier.
-   if(!categories.length)throw Error("Aucune catégorie reçue du fournisseur pour "+action+".");
-   const combined=[];
-   for(const category of categories){
-    if(category.category_id===undefined||category.category_id===null)continue;
-    const part=await xtreamRequest(action,{category_id:category.category_id});
-    if(!Array.isArray(part))throw Error("Réponse invalide pour la catégorie "+category.category_id+".");
-    combined.push(...part);
-   }
-   return combined;
+  const fetchCatalog=async(action,categories,label)=>{
+   // Charge plusieurs catégories en parallèle, sans requête globale trop volumineuse.
+   const results=new Array(categories.length);
+   const failures=[];
+   let next=0,done=0;
+   const worker=async()=>{
+    while(true){
+     const index=next++;
+     if(index>=categories.length)return;
+     const category=categories[index];
+     try{
+      if(category.category_id===undefined||category.category_id===null)throw Error("ID de catégorie absent");
+      const part=await xtreamRequest(action,{category_id:category.category_id});
+      if(!Array.isArray(part))throw Error("Réponse non valide");
+      results[index]=part;
+     }catch(error){
+      failures.push((category.category_name||category.category_id||"catégorie")+" : "+error.message);
+      results[index]=[];
+     }
+     done++;
+     $("xtreamStatus").textContent="Chargement "+label+" : "+done+"/"+categories.length+" catégories…";
+    }
+   };
+   await Promise.all(Array.from({length:Math.min(3,categories.length)},()=>worker()));
+   const items=results.flat();
+   if(!items.length&&failures.length)throw Error("Impossible de charger "+label+" : "+failures.slice(0,2).join(" ; "));
+   return {items,failures};
   };
-  const [liveData,vodData,seriesData]=await Promise.all([
-   fetchCatalog("get_live_streams",liveCats),
-   fetchCatalog("get_vod_streams",vodCats),
-   fetchCatalog("get_series",seriesCats)
+  const [liveResult,vodResult,seriesResult]=await Promise.all([
+   fetchCatalog("get_live_streams",liveCats,"TV"),
+   fetchCatalog("get_vod_streams",vodCats,"Films"),
+   fetchCatalog("get_series",seriesCats,"Séries")
   ]);
+  const liveData=liveResult.items,vodData=vodResult.items,seriesData=seriesResult.items;
   if(!Array.isArray(liveData)||!Array.isArray(vodData)||!Array.isArray(seriesData))throw Error("Réponse du serveur IPTV invalide");
   const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
   const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
@@ -352,7 +369,7 @@ $("connectXtream").onclick=async()=>{
   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
   series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
   save("xtream",{server,credentials});save("channels",channels);save("movies",movies);save("series",series);
-  renderAll();$("xtream").classList.add("hidden");page("live");message("Connexion réussie : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries.");
+  renderAll();$("xtream").classList.add("hidden");page("live");const failedCount=liveResult.failures.length+vodResult.failures.length+seriesResult.failures.length;message("Connexion réussie : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries."+(failedCount?" · "+failedCount+" catégories non chargées, réessayez.":""));
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
  finally{$("connectXtream").disabled=false}
 };
@@ -363,15 +380,23 @@ function play(item){
  v.pause();v.removeAttribute("src");v.load();$("playingTitle").textContent=item.name;$("playStatus").textContent="Chargement du flux...";
  const isHls=/\.m3u8($|\?)/i.test(item.url);
  if(isHls&&window.Hls&&Hls.isSupported()){
-  hls=new Hls();hls.loadSource(item.url);hls.attachMedia(v);
-  hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>$("playStatus").textContent="Appuyez sur Lecture."));
-  let triedFallback=false;
+  hls=new Hls({enableWorker:true,lowLatencyMode:false,
+   manifestLoadingMaxRetry:2,levelLoadingMaxRetry:2,fragLoadingMaxRetry:3});
+  hls.loadSource(item.url);hls.attachMedia(v);
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>$("playStatus").textContent="Flux prêt : appuyez sur Lecture."));
+  let triedFallback=false,recoveredMedia=false;
   hls.on(Hls.Events.ERROR,(_,d)=>{
    if(!d.fatal)return;
-   if(item.fallbackUrl&&!triedFallback){
-    triedFallback=true;hls.destroy();hls=null;v.src=item.fallbackUrl;
-    v.play().catch(()=>$("playStatus").textContent="Les formats HLS et TS sont refusés par le navigateur.");
-   }else $("playStatus").textContent="Flux inaccessible ou erreur HLS.";
+   if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!recoveredMedia){
+    recoveredMedia=true;hls.recoverMediaError();return;
+   }
+   if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&!triedFallback){
+    triedFallback=true;
+    $("playStatus").textContent="Erreur réseau HLS ("+d.details+"). Vérification du flux…";
+    hls.startLoad();return;
+   }
+   const status=d.response&&d.response.code?" · HTTP "+d.response.code:"";
+   $("playStatus").textContent="Lecture impossible : "+d.details+status+". Le fournisseur peut bloquer les requêtes HLS/CORS.";
   });
  }else if(isHls&&v.canPlayType("application/vnd.apple.mpegurl")){v.src=item.url;v.play().catch(()=>$("playStatus").textContent="Appuyez sur Lecture.")}
  else{v.src=item.url;v.play().catch(()=>$("playStatus").textContent="Lecture impossible. Vérifiez le flux ou son format.")}
