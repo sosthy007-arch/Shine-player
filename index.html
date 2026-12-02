@@ -325,9 +325,23 @@ $("connectXtream").onclick=async()=>{
     return Array.isArray(data)?data:[];
    }catch(_){return []}
   };
-  const [liveData,vodData,seriesData,liveCats,vodCats,seriesCats]=await Promise.all([
-   xtreamRequest("get_live_streams"),xtreamRequest("get_vod_streams"),xtreamRequest("get_series"),
+  const [liveCats,vodCats,seriesCats]=await Promise.all([
    safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")
+  ]);
+  const fetchCatalog=async(action,categories)=>{
+   if(!categories.length)return xtreamRequest(action);
+   const combined=[];
+   for(const category of categories){
+    if(category.category_id===undefined||category.category_id===null)continue;
+    const part=await xtreamRequest(action,{category_id:category.category_id});
+    if(Array.isArray(part))combined.push(...part);
+   }
+   return combined;
+  };
+  const [liveData,vodData,seriesData]=await Promise.all([
+   fetchCatalog("get_live_streams",liveCats),
+   fetchCatalog("get_vod_streams",vodCats),
+   fetchCatalog("get_series",seriesCats)
   ]);
   if(!Array.isArray(liveData)||!Array.isArray(vodData)||!Array.isArray(seriesData))throw Error("Réponse du serveur IPTV invalide");
   const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
