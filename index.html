@@ -135,8 +135,9 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 
 <section id="live" class="panel hidden">
  <h3>📺 Télévision en direct</h3>
+ <div class="toolbar"><button class="secondary" id="retryCatalogs" type="button">↻ Recharger les catalogues</button><span id="catalogStatus" class="muted"></span></div>
  <div class="player-layout">
-  <div><video id="player" controls playsinline></video><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p></div>
+  <div><video id="player" controls playsinline webkit-playsinline></video><div class="toolbar"><button class="secondary" id="fullscreenPlayer" type="button">⛶ Plein écran</button></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p></div>
   <div><input id="liveSearch" placeholder="Rechercher une chaîne..."><div id="liveCategories" class="category-row"></div><div id="liveList" class="grid"></div></div>
  </div>
 </section>
@@ -368,6 +369,8 @@ $("connectXtream").onclick=async()=>{
    fetchCatalog("get_series",seriesCats,"Séries")
   ]);
   const liveData=liveResult.items,vodData=vodResult.items,seriesData=seriesResult.items;
+  window.shineCatalogFailures=[...liveResult.failures.map(x=>"TV · "+x),...vodResult.failures.map(x=>"Films · "+x),...seriesResult.failures.map(x=>"Séries · "+x)];
+  $("catalogStatus").textContent=window.shineCatalogFailures.length?"Certaines catégories ont échoué : "+window.shineCatalogFailures.slice(0,3).join(" | "):"Tous les catalogues sont chargés.";
   if(!Array.isArray(liveData)||!Array.isArray(vodData)||!Array.isArray(seriesData))throw Error("Réponse du serveur IPTV invalide");
   const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
   const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
@@ -375,7 +378,7 @@ $("connectXtream").onclick=async()=>{
   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
   series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
   save("xtream",{server,credentials});save("channels",channels);save("movies",movies);save("series",series);
-  renderAll();$("xtream").classList.add("hidden");page("live");const failedCount=liveResult.failures.length+vodResult.failures.length+seriesResult.failures.length;message("Connexion réussie : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries."+(failedCount?" · "+failedCount+" catégories non chargées, réessayez.":""));
+  renderAll();$("xtream").classList.add("hidden");page("live");const failedCount=liveResult.failures.length+vodResult.failures.length+seriesResult.failures.length;message("Connexion réussie : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries."+(failedCount?" · "+failedCount+" catégories non chargées. Appuyez sur « Recharger les catalogues ».":""));
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
  finally{$("connectXtream").disabled=false}
 };
@@ -525,6 +528,21 @@ document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
  try{await navigator.clipboard.writeText(b.dataset.copy);$("paymentStatus").textContent="Numéro copié."}
  catch(e){$("paymentStatus").textContent="Copie indisponible. Recopiez le numéro affiché."}
 });
+$("fullscreenPlayer").onclick=async()=>{
+ const v=$("player");
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();return;}
+  if(v.requestFullscreen)await v.requestFullscreen();
+  else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
+  else if(v.webkitRequestFullscreen)await v.webkitRequestFullscreen();
+  else $("playStatus").textContent="Le plein écran n'est pas disponible dans ce navigateur.";
+ }catch(error){if(v.webkitEnterFullscreen){v.webkitEnterFullscreen();}else $("playStatus").textContent="Impossible d'ouvrir le plein écran. Essayez le bouton plein écran des commandes vidéo."}
+};
+$("retryCatalogs").onclick=()=>{
+ if(!credentials){message("Reconnectez votre compte Xtream pour recharger les catalogues.");page("home");openConnection();return;}
+ $("catalogStatus").textContent="Nouvelle tentative de chargement de tous les catalogues…";
+ $("connectXtream").click();
+};
 $("player").onplaying=()=>$("playStatus").textContent="Lecture en cours.";
 $("player").onerror=()=>$("playStatus").textContent="Erreur de lecture du flux.";
 
