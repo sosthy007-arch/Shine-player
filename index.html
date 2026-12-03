@@ -56,7 +56,24 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 .category-row button{white-space:nowrap;background:#242424;color:#ddd;border:1px solid #393939}
 .category-row button.active{background:var(--gold);color:#111}
 #seriesEpisodes{margin-top:12px}
-@media(min-width:800px){.player-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:15px}.hero{padding:30px}.hero h1{font-size:36px}}
+
+.home-title{display:flex;align-items:center;justify-content:space-between;margin:4px 0 18px}
+.home-title .logo{font-size:19px}
+.home-categories{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 20px}
+.home-categories .quick-card{padding:15px 5px;text-align:center;font-size:12px;letter-spacing:.5px;min-width:0}
+.home-tools{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.home-tools button{flex:1;min-width:105px}
+.home-device{font-size:12px;margin-top:18px}
+.home-device button{margin-left:8px;padding:7px 10px;font-size:11px}
+.poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}
+.poster-card{min-width:0;background:#151515;border:1px solid #333;border-radius:9px;overflow:hidden}
+.poster-card .poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:#242424;display:block}
+.poster-card .poster-placeholder{width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:28px;background:#202020}
+.poster-card .poster-name{font-size:12px;padding:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poster-card button{width:calc(100% - 12px);margin:0 6px 7px;padding:7px;font-size:11px}
+.item{min-height:68px}
+@media(min-width:800px){.player-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:15px}.home-categories{max-width:520px}.poster-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
+
 </style>
 </head>
 <body>
@@ -67,50 +84,25 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 
 <main>
 <section id="home">
- <div class="hero">
-  <div class="eyebrow">WELCOME TO</div>
-  <h1>SHINE PLAYER</h1>
-  <p>Votre univers de divertissement. Regardez vos contenus préférés depuis votre propre abonnement IPTV.</p>
-  <div class="hero-actions">
-   <button id="heroConnect">＋ Connecter une playlist</button>
-   <button class="secondary" id="heroPremium">Accès Premium</button>
-  </div>
+ <div class="home-title"><div class="logo">SHINE <span>PLAYER</span></div><button class="secondary" id="heroConnect">＋ Playlist</button></div>
+ <div class="home-categories">
+  <button class="quick-card" data-go="live">TV EN DIRECT</button>
+  <button class="quick-card" data-go="movies">FILMS</button>
+  <button class="quick-card" data-go="series">SÉRIES</button>
  </div>
-
- <div class="grid">
-  <div class="stat">Télévision<strong id="liveCount">0</strong></div>
-  <div class="stat">Films<strong id="movieCount">0</strong></div>
-  <div class="stat">Séries<strong id="seriesCount">0</strong></div>
+ <div class="section-head"><h3>Récemment ajoutés</h3><button class="secondary" id="homeBrowse">Voir la TV</button></div>
+ <div id="homeContent" class="poster-grid"></div>
+ <div class="home-tools">
+  <button class="secondary" id="openXtream">Xtream Codes</button>
+  <button class="secondary" id="openM3u">Playlist M3U</button>
+  <button class="secondary" id="heroPremium">Plus</button>
  </div>
-
- <div class="section-head"><h3>Explorer</h3></div>
- <div class="grid">
-  <button class="quick-card" data-go="live"><b>📺 TV EN DIRECT</b><small>Vos chaînes télévisées</small></button>
-  <button class="quick-card" data-go="movies"><b>🎬 FILMS</b><small>Votre vidéothèque</small></button>
-  <button class="quick-card" data-go="series"><b>🍿 SÉRIES</b><small>Vos séries et épisodes</small></button>
-  <button class="quick-card" data-go="favorites"><b>⭐ FAVORIS</b><small>Vos contenus enregistrés</small></button>
+ <div class="device home-device">
+  <span class="muted">Appareil :</span> <strong id="deviceId">Chargement...</strong>
+  <button class="secondary" id="copyDevice">Copier</button>
+  <div class="muted" id="deviceStatus"></div>
  </div>
-
- <div class="section-head"><h3>Reprendre le divertissement</h3><button class="secondary" id="homeBrowse">Voir la TV</button></div>
- <div id="homeContent" class="grid"></div>
-
- <div class="panel" style="margin-top:16px">
-  <h3>Connecter votre playlist</h3>
-  <p class="muted">Utilisez les informations fournies par votre fournisseur IPTV.</p>
-  <div class="row">
-   <button id="openXtream">Xtream Codes</button>
-   <button class="secondary" id="openM3u">Playlist M3U</button>
-  </div>
- </div>
- <div class="panel">
-  <h3>Mon appareil</h3>
-  <div class="device">
-   <div class="muted">Device ID</div><strong id="deviceId">Chargement...</strong>
-   <div class="toolbar"><button class="secondary" id="copyDevice">Copier l'identifiant</button></div>
-   <div class="muted">Identifiant local de cet appareil, pas une adresse MAC.</div>
-   <div class="muted" id="deviceStatus">Connexion au serveur SHINE PLAYER...</div>
-  </div>
- </div>
+</section>
 </section>
 
 <section id="xtream" class="panel hidden">
@@ -453,13 +445,19 @@ function toggleFavorite(item){
  save("favorites",favorites);renderFavorites();renderAll();message(isFavorite(item)?"Ajouté aux favoris.":"Retiré des favoris.");
 }
 function card(item,type){
- const wrap=document.createElement("div");wrap.className="panel";wrap.style.padding="10px";wrap.style.margin="0";
- const b=document.createElement("button");b.className="item";b.style.width="100%";
- const title=document.createElement("strong");title.textContent=item.name||"Contenu";
- const sub=document.createElement("small");sub.textContent=item.group||type;b.append(title,sub);
+ const wrap=document.createElement("div");wrap.className="poster-card";
+ if(item.logo){
+  const img=document.createElement("img");img.className="poster";img.loading="lazy";img.alt="";img.src=item.logo;img.onerror=()=>{img.replaceWith(makePosterPlaceholder(type))};wrap.appendChild(img);
+ }else wrap.appendChild(makePosterPlaceholder(type));
+ const title=document.createElement("div");title.className="poster-name";title.textContent=item.name||"Contenu";wrap.appendChild(title);
+ const b=document.createElement("button");b.className="secondary";b.textContent=(type==="TV"||item.url)?"Regarder":"Ouvrir";
  b.onclick=()=>{if(type==="TV"||item.url){play(item);page("live")}else if(item.id)openSeries(item)};
- const fav=document.createElement("button");fav.className="secondary favorite-btn";fav.textContent=isFavorite(item)?"★ Retirer des favoris":"☆ Ajouter aux favoris";fav.onclick=()=>toggleFavorite(item);
- wrap.append(b,fav);return wrap;
+ wrap.appendChild(b);
+ const fav=document.createElement("button");fav.className="secondary";fav.textContent=isFavorite(item)?"★":"☆";fav.setAttribute("aria-label","Favoris");fav.onclick=()=>toggleFavorite(item);wrap.appendChild(fav);
+ return wrap;
+}
+function makePosterPlaceholder(type){
+ const p=document.createElement("div");p.className="poster-placeholder";p.textContent=type==="TV"?"▶":"✦";return p;
 }
 function renderList(target,list,type,query=""){
  const root=$(target);root.innerHTML="";
