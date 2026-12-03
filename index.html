@@ -188,11 +188,12 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <footer>SHINE PLAYER · Lecteur indépendant · 2026</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.13"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.min.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
 const pages=["home","live","movies","series","favorites","settings","payment"];
-let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,activeCategory="Toutes";
+let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes";
 function message(s){$("message").textContent=s}
 function save(key,value){try{localStorage.setItem("shine_"+key,JSON.stringify(value));return true}catch(e){message("Stockage indisponible sur cet appareil.");return false}}
 function read(key,def){try{return JSON.parse(localStorage.getItem("shine_"+key))??def}catch(e){return def}}
@@ -311,6 +312,11 @@ function streamEndpoint(kind,streamId,ext){
  const base=server.replace(/\/+$/,"");const u=new URL(base+"/"+kind+"/"+encodeURIComponent(credentials.username)+"/"+encodeURIComponent(credentials.password)+"/"+encodeURIComponent(streamId)+(ext?"."+ext:""));
  return u.toString();
 }
+function streamProxyEndpoint(streamId){
+ const u=new URL(BACKEND_URL+"/api/stream");
+ u.searchParams.set("server",server);u.searchParams.set("username",credentials.username);u.searchParams.set("password",credentials.password);u.searchParams.set("stream_id",String(streamId));
+ return u.toString();
+}
 $("connectXtream").onclick=async()=>{
  server=$("server").value.trim().replace(/\/+$/,"");
  credentials={username:$("username").value.trim(),password:$("password").value};
@@ -365,7 +371,7 @@ $("connectXtream").onclick=async()=>{
   if(!Array.isArray(liveData)||!Array.isArray(vodData)||!Array.isArray(seriesData))throw Error("Réponse du serveur IPTV invalide");
   const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
   const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
-  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamEndpoint("live",x.stream_id,"m3u8"),fallbackUrl:streamEndpoint("live",x.stream_id,"ts"),group:x.category_name||liveCategoryNames.get(String(x.category_id))||"TV",logo:x.stream_icon||""}));
+  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",group:x.category_name||liveCategoryNames.get(String(x.category_id))||"TV",logo:x.stream_icon||""}));
   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
   series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
   save("xtream",{server,credentials});save("channels",channels);save("movies",movies);save("series",series);
@@ -378,10 +384,31 @@ function play(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
  const v=$("player");
  if(hls){hls.destroy();hls=null}
+ if(mpegtsPlayer){mpegtsPlayer.destroy();mpegtsPlayer=null}
  v.onerror=null;
  v.pause();v.removeAttribute("src");v.load();
  $("playingTitle").textContent=item.name||"Lecture";
  $("playStatus").textContent="Vérification et chargement du flux...";
+ if(item.streamType==="mpegts"){
+  if(!window.mpegts||!mpegts.isSupported()){
+   $("playStatus").textContent="Ce navigateur ne prend pas en charge le lecteur MPEG-TS. Mettez Chrome à jour.";
+   return;
+  }
+  try{
+   mpegtsPlayer=mpegts.createPlayer({type:"mpegts",isLive:true,url:item.url},{enableWorker:true,enableStashBuffer:true,stashInitialSize:128});
+   mpegtsPlayer.attachMediaElement(v);
+   mpegtsPlayer.on(mpegts.Events.ERROR,(type,detail)=>{
+    $("playStatus").textContent="Erreur du flux IPTV ("+detail+"). Vérifiez la disponibilité de cette chaîne chez le fournisseur.";
+   });
+   mpegtsPlayer.load();
+   mpegtsPlayer.play().then(()=>{$("playStatus").textContent="Connexion au flux en direct...";}).catch(()=>{
+    $("playStatus").textContent="Flux chargé. Appuyez sur Lecture si la vidéo ne démarre pas automatiquement.";
+   });
+  }catch(error){
+   $("playStatus").textContent="Impossible d'initialiser le lecteur : "+error.message;
+  }
+  return;
+ }
  let fallbackAttempted=false;
  const startFallback=()=>{
   if(fallbackAttempted||!item.fallbackUrl)return false;
