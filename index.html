@@ -376,29 +376,45 @@ $("connectXtream").onclick=async()=>{
 
 function play(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
- const v=$("player");if(hls){hls.destroy();hls=null}
- v.pause();v.removeAttribute("src");v.load();$("playingTitle").textContent=item.name;$("playStatus").textContent="Chargement du flux...";
- const isHls=/\.m3u8($|\?)/i.test(item.url);
+ const v=$("player");
+ if(hls){hls.destroy();hls=null}
+ v.onerror=null;
+ v.pause();v.removeAttribute("src");v.load();
+ $("playingTitle").textContent=item.name||"Lecture";
+ $("playStatus").textContent="Vérification et chargement du flux...";
+ let fallbackAttempted=false;
+ const startFallback=()=>{
+  if(fallbackAttempted||!item.fallbackUrl)return false;
+  fallbackAttempted=true;
+  if(hls){hls.destroy();hls=null}
+  v.onerror=()=>{$("playStatus").textContent="Échec de lecture : le flux principal et le flux de secours sont refusés. Vérifiez le lien auprès du fournisseur IPTV."};
+  $("playStatus").textContent="Flux principal indisponible. Essai du flux de secours...";
+  v.pause();v.removeAttribute("src");v.src=item.fallbackUrl;v.load();
+  v.play().catch(()=>{$("playStatus").textContent="Le flux de secours ne peut pas être lu par ce navigateur. Essayez une autre chaîne ou vérifiez le fournisseur."});
+  return true;
+ };
+ v.onerror=()=>{
+  if(!startFallback())$("playStatus").textContent="Lecture impossible : flux inaccessible, format non pris en charge ou accès refusé par le fournisseur.";
+ };
+ const isHls=/\.m3u8($|[?#])/i.test(item.url);
  if(isHls&&window.Hls&&Hls.isSupported()){
   hls=new Hls({enableWorker:true,lowLatencyMode:false});
   hls.loadSource(item.url);hls.attachMedia(v);
-  hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>$("playStatus").textContent="Flux prêt : appuyez sur Lecture."));
-  let triedFallback=false,recoveredMedia=false;
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{$("playStatus").textContent="Flux chargé. Appuyez sur Lecture."}));
+  let recoveredMedia=false;
   hls.on(Hls.Events.ERROR,(_,d)=>{
    if(!d.fatal)return;
    if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!recoveredMedia){
     recoveredMedia=true;hls.recoverMediaError();return;
    }
-   if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&!triedFallback){
-    triedFallback=true;
-    $("playStatus").textContent="Erreur réseau HLS ("+d.details+"). Vérification du flux…";
-    hls.startLoad();return;
-   }
    const status=d.response&&d.response.code?" · HTTP "+d.response.code:"";
-   $("playStatus").textContent="Lecture impossible : "+d.details+status+". Le fournisseur peut bloquer les requêtes HLS/CORS.";
+   if(!startFallback())$("playStatus").textContent="Lecture impossible : "+d.details+status+". Le flux peut être indisponible ou bloquer HLS/CORS.";
   });
- }else if(isHls&&v.canPlayType("application/vnd.apple.mpegurl")){v.src=item.url;v.play().catch(()=>$("playStatus").textContent="Appuyez sur Lecture.")}
- else{v.src=item.url;v.play().catch(()=>$("playStatus").textContent="Lecture impossible. Vérifiez le flux ou son format.")}
+ }else if(isHls&&v.canPlayType("application/vnd.apple.mpegurl")){
+  v.src=item.url;v.play().catch(()=>{$("playStatus").textContent="Flux chargé. Appuyez sur Lecture."});
+ }else{
+  v.src=item.url;v.play().catch(()=>{$("playStatus").textContent="Lecture impossible. Vérifiez le flux ou son format."});
+ }
 }
 function isFavorite(item){return favorites.some(x=>(x.url&&item.url&&x.url===item.url)||(!x.url&&x.id&&item.id&&String(x.id)===String(item.id)))}
 function toggleFavorite(item){
