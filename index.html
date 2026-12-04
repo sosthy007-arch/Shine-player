@@ -510,24 +510,24 @@ $("connectXtream").onclick=async()=>{
   const liveResult=await fetchCatalog("get_live_streams",liveCats,"TV");
   const liveCategoryNames=new Map(liveCats.map(c=>[String(c.category_id),c.category_name||"TV"]));channels=liveResult.items.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:liveCategoryNames.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||""}));
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");
-  save("live_categories",allLiveCategories);save("channels",channels);renderAll();
-  $("xtreamStatus").textContent="TV chargée : "+channels.length+" chaînes. Chargement des films…";
+   save("live_categories",allLiveCategories);save("channels",channels);save("xtream",{server,credentials});renderAll();
+   // La navigation vers le direct ne dépend plus du chargement des films et séries.
+   $("xtream").classList.add("hidden");page("live");
+   $("xtreamStatus").textContent="TV prête : "+channels.length+" chaînes. Chargement des films et séries…";
   const vodResult=await fetchCatalog("get_vod_streams",vodCats,"Films");
   $("xtreamStatus").textContent="Films chargés : "+vodResult.items.length+". Chargement des séries…";
   const seriesResult=await fetchCatalog("get_series",seriesCats,"Séries");
-  const liveData=liveResult.items,vodData=vodResult.items,seriesData=seriesResult.items;
-  window.shineCatalogFailures=[...liveResult.failures.map(x=>"TV · "+x),...vodResult.failures.map(x=>"Films · "+x),...seriesResult.failures.map(x=>"Séries · "+x)];
-  $("catalogStatus").textContent=window.shineCatalogFailures.length?"Certaines catégories ont échoué : "+window.shineCatalogFailures.slice(0,3).join(" | "):"Tous les catalogues sont chargés.";
-  if(!Array.isArray(liveData)||!Array.isArray(vodData)||!Array.isArray(seriesData))throw Error("Réponse du serveur IPTV invalide");
-  const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
-  const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
-  allLiveCategories=liveCats.map(x=>x.category_name||"Autres");
-  save("live_categories",allLiveCategories);
-  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:String(liveCategoryNames.get(String(x.category_id))||x.category_name||"TV").trim(),logo:x.stream_icon||""}));
-  movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
-  series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
-  save("xtream",{server,credentials});save("channels",channels);save("movies",movies);save("series",series);
-  renderAll();$("xtream").classList.add("hidden");page("live");const failedCount=liveResult.failures.length+vodResult.failures.length+seriesResult.failures.length;message("Connexion réussie : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries."+(failedCount?" · "+failedCount+" catégories non chargées. Appuyez sur « Recharger les catalogues ».":""));
+   const vodData=vodResult.items,seriesData=seriesResult.items;
+   window.shineCatalogFailures=[...liveResult.failures.map(x=>"TV · "+x),...vodResult.failures.map(x=>"Films · "+x),...seriesResult.failures.map(x=>"Séries · "+x)];
+   $("catalogStatus").textContent=window.shineCatalogFailures.length?"Certaines catégories ont échoué : "+window.shineCatalogFailures.slice(0,3).join(" | "):"Tous les catalogues sont chargés."; 
+   const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
+   const vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
+   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""}));
+   series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:seriesCategoryNames.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||""}));
+   save("movies",movies);save("series",series);renderAll();
+   const failedCount=liveResult.failures.length+vodResult.failures.length+seriesResult.failures.length;
+   $("xtreamStatus").textContent="Chargement terminé : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries."; 
+   message("Catalogue chargé : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries."+(failedCount?" · "+failedCount+" catégories non chargées.":""));
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
  finally{$("connectXtream").disabled=false}
 };
