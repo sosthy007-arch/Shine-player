@@ -368,12 +368,18 @@ async function syncDevice(){
   }
 }
 
-function page(name){
+function page(name,addHistory=true){
  if(name==="plus")name="settings";
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
  if(name==="live"||name==="movies"||name==="series")renderAll();
+ if(addHistory&&history.state?.shinePage!==name)history.pushState({shinePage:name},"","#"+name);
 }
+history.replaceState({shinePage:location.hash.slice(1)||"home"},"",location.hash||"#home");
+window.addEventListener("popstate",event=>{
+ const target=event.state&&pages.includes(event.state.shinePage)?event.state.shinePage:"home";
+ page(target,false);
+});
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>page(b.dataset.go));
 $("settingsQuick").onclick=()=>page("settings");
@@ -517,7 +523,7 @@ $("connectXtream").onclick=async()=>{
   const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");
   save("live_categories",allLiveCategories);
-  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",group:x.category_name||liveCategoryNames.get(String(x.category_id))||"TV",logo:x.stream_icon||""}));
+  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:String(x.category_name||liveCategoryNames.get(String(x.category_id))||"TV").trim(),logo:x.stream_icon||""}));
   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
   series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
   save("xtream",{server,credentials});save("channels",channels);save("movies",movies);save("series",series);
@@ -617,10 +623,11 @@ function renderList(target,list,type,query=""){
  if(!filtered.length){root.textContent="Aucun contenu disponible.";return}
  filtered.forEach(x=>root.appendChild(card(x,type)));
 }
+function normalizeCategory(value){return String(value||"Autres").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("fr")}
 function renderCategories(){
  const root=$("liveCategories");root.innerHTML="";
- const groups=["Toutes",...new Set([...allLiveCategories,...channels.map(x=>x.group||"Autres")])];
- groups.forEach(g=>{const b=document.createElement("button");b.textContent=g;b.classList.toggle("active",activeCategory===g);b.onclick=()=>{activeCategory=g;renderAll()};root.appendChild(b)});
+ const groups=["Toutes",...new Set([...allLiveCategories,...channels.map(x=>x.group||"Autres")].map(x=>String(x||"Autres").trim()).filter(Boolean))];
+ groups.forEach(g=>{const b=document.createElement("button");b.textContent=g;b.classList.toggle("active",normalizeCategory(activeCategory)===normalizeCategory(g));b.onclick=()=>{activeCategory=g;renderAll()};root.appendChild(b)});
 }
 function renderMediaCategories(target,items,active,setActive){
  const root=$(target);root.innerHTML="";
@@ -632,7 +639,7 @@ function renderAll(){
  if($("movieCount"))$("movieCount").textContent=movies.length;
  if($("seriesCount"))$("seriesCount").textContent=series.length;
  const q=$("liveSearch").value.toLocaleLowerCase("fr");
- const live=channels.filter(x=>(activeCategory==="Toutes"||(x.group||"Autres")===activeCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(q));
+ const live=channels.filter(x=>(normalizeCategory(activeCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(q));
  const movieQuery=$("movieSearch").value.toLocaleLowerCase("fr"),seriesQuery=$("seriesSearch").value.toLocaleLowerCase("fr");
  const visibleMovies=movies.filter(x=>(activeMovieCategory==="Toutes"||(x.group||"Autres")===activeMovieCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(movieQuery));
  const visibleSeries=series.filter(x=>(activeSeriesCategory==="Toutes"||(x.group||"Autres")===activeSeriesCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(seriesQuery));
