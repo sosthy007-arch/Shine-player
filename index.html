@@ -487,7 +487,7 @@ $("connectXtream").onclick=async()=>{
        if(category.category_id===undefined||category.category_id===null)throw Error("ID de catégorie absent");
        const part=await xtreamRequest(action,{category_id:category.category_id});
        if(!Array.isArray(part))throw Error("Réponse non valide");
-       results[index]=part;loaded=true;
+       results[index]=part.map(item=>({...item,category_id:item.category_id??category.category_id,category_name:item.category_name||category.category_name||"Autres"}));loaded=true;
       }catch(error){
        lastError=error;
        if(attempt<3){
@@ -508,7 +508,7 @@ $("connectXtream").onclick=async()=>{
   };
   // Priorité à la TV : les trois catalogues ne sont plus téléchargés en même temps.
   const liveResult=await fetchCatalog("get_live_streams",liveCats,"TV");
-  channels=liveResult.items.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",group:x.category_name||new Map(liveCats.map(c=>[String(c.category_id),c.category_name||"TV"])).get(String(x.category_id))||"TV",logo:x.stream_icon||""}));
+  const liveCategoryNames=new Map(liveCats.map(c=>[String(c.category_id),c.category_name||"TV"]));channels=liveResult.items.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:liveCategoryNames.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||""}));
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");
   save("live_categories",allLiveCategories);save("channels",channels);renderAll();
   $("xtreamStatus").textContent="TV chargée : "+channels.length+" chaînes. Chargement des films…";
@@ -523,7 +523,7 @@ $("connectXtream").onclick=async()=>{
   const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");
   save("live_categories",allLiveCategories);
-  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:String(x.category_name||liveCategoryNames.get(String(x.category_id))||"TV").trim(),logo:x.stream_icon||""}));
+  channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:String(liveCategoryNames.get(String(x.category_id))||x.category_name||"TV").trim(),logo:x.stream_icon||""}));
   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
   series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
   save("xtream",{server,credentials});save("channels",channels);save("movies",movies);save("series",series);
