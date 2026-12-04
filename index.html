@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#080808;--panel:#151515;--panel2:#202020;--gold:#d8ad52;--muted:#aaa;--line:#303030}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#fff;font:15px Arial,sans-serif;padding-bottom:82px}
+body{margin:0;background:var(--bg);color:#fff;font:15px Arial,sans-serif;padding-bottom:0}
 button,input,select{font:inherit}
 button{cursor:pointer;border:0;border-radius:10px;padding:12px 15px;background:var(--gold);color:#111;font-weight:bold}
 button:disabled{opacity:.55;cursor:wait}
@@ -190,6 +190,23 @@ main{max-width:1500px;padding:18px}
  .live-channel-column{grid-row:3}
 }
 
+
+/* Modèle 3 : catégories à gauche, affiches à droite */
+.media-screen{background:#06143d;border:0;border-radius:0;padding:14px}
+.media-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 8px 16px}
+.media-heading h2{margin:0;letter-spacing:2px;font-size:clamp(24px,3vw,34px)}
+.media-heading input{max-width:380px;background:#071943;border-color:#31569f}
+.media-columns{display:grid;grid-template-columns:minmax(170px,.7fr) minmax(0,2fr);gap:12px;align-items:start}
+.media-category-column,.media-content-column{min-width:0;background:#0b2057}
+.media-list-title{padding:13px 12px;background:#173b88;color:#fff;font-size:13px;font-weight:bold;letter-spacing:.8px}
+.media-category-list{display:flex;flex-direction:column;max-height:72vh;overflow:auto}
+.media-category-list button{width:100%;border-radius:0;text-align:left;background:#102b70;color:#dbe7ff;border-bottom:1px solid #294b96;padding:13px 12px;font-size:13px}
+.media-category-list button.active{background:#315dbb;color:#fff}
+.media-content-column .poster-grid{padding:12px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.media-content-column .poster-card{background:#102b70;border-color:#3459a2}
+.media-content-column .poster-card .poster-name{color:#fff;white-space:normal;min-height:38px}
+#seriesEpisodes{padding:12px;background:#0b2057}
+@media(max-width:800px){.media-screen{padding:8px}.media-heading{margin:4px 2px 10px;gap:8px;flex-wrap:wrap}.media-heading input{max-width:none}.media-columns{grid-template-columns:minmax(105px,.72fr) minmax(0,1.6fr);gap:7px}.media-category-list{max-height:68vh}.media-category-list button{padding:11px 8px;font-size:11px}.media-content-column .poster-grid{padding:7px;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.media-content-column .poster-card .poster-name{font-size:11px}}
 </style>
 </head>
 <body>
@@ -255,11 +272,16 @@ main{max-width:1500px;padding:18px}
  </div>
 </section>
 
-<section id="movies" class="panel hidden">
- <h3>🎬 Films</h3><input id="movieSearch" placeholder="Rechercher un film..."><div id="movieList" class="grid"></div>
+<section id="movies" class="panel hidden media-screen">
+ <div class="media-heading"><h2>FILMS</h2><input id="movieSearch" placeholder="Rechercher un film..."></div>
+ <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="movieCategories" class="media-category-list"></div></aside>
+ <section class="media-content-column"><div class="media-list-title">TOUS LES FILMS</div><div id="movieList" class="poster-grid"></div></section></div>
 </section>
-<section id="series" class="panel hidden">
- <h3>📺 Séries</h3><input id="seriesSearch" placeholder="Rechercher une série..."><div id="seriesList" class="grid"></div><div id="seriesEpisodes"></div>
+<section id="series" class="panel hidden media-screen">
+ <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
+ <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="seriesCategories" class="media-category-list"></div></aside>
+ <section class="media-content-column"><div class="media-list-title">TOUTES LES SÉRIES</div><div id="seriesList" class="poster-grid"></div></section></div>
+ <div id="seriesEpisodes"></div>
 </section>
 <section id="favorites" class="panel hidden">
  <h3>⭐ Mes favoris</h3><div id="favoriteList" class="grid"></div>
@@ -292,13 +314,7 @@ main{max-width:1500px;padding:18px}
 <div id="message" aria-live="polite"></div>
 </main>
 
-<nav class="nav" aria-label="Navigation principale">
- <button class="active" data-page="home"><span>⌂</span>Accueil</button>
- <button data-page="live"><span>▣</span>TV en direct</button>
- <button data-page="movies"><span>🎬</span>Films</button>
- <button data-page="series"><span>▤</span>Séries</button>
- <button data-page="plus"><span>⋯</span>Plus</button>
-</nav>
+
 <footer>SHINE PLAYER · Lecteur indépendant · 2026</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.13"></script>
@@ -306,8 +322,8 @@ main{max-width:1500px;padding:18px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const pages=["home","live","movies","series","favorites","settings","payment"];
-let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes",allLiveCategories=[];
+const pages=["home","live","movies","series","favorites","settings","payment","xtream","m3u"];
+let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes",allLiveCategories=[],activeMovieCategory="Toutes",activeSeriesCategory="Toutes";
 function message(s){$("message").textContent=s}
 function save(key,value){try{localStorage.setItem("shine_"+key,JSON.stringify(value));return true}catch(e){message("Stockage indisponible sur cet appareil.");return false}}
 function read(key,def){try{return JSON.parse(localStorage.getItem("shine_"+key))??def}catch(e){return def}}
@@ -355,9 +371,8 @@ async function syncDevice(){
 function page(name){
  if(name==="plus")name="settings";
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
- document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name|| (name==="settings"&&b.dataset.page==="plus")));
  if(name==="favorites")renderFavorites();
- if(name==="live")renderAll();
+ if(name==="live"||name==="movies"||name==="series")renderAll();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>page(b.dataset.go));
@@ -367,11 +382,11 @@ $("openPlaylistTile").onclick=()=>openConnection();
 $("heroConnect").onclick=()=>openConnection();
 $("heroPremium").onclick=()=>page("payment");
 $("homeBrowse").onclick=()=>page("live");
-function openConnection(){page("home");$("xtream").classList.remove("hidden");$("m3u").classList.add("hidden");$("xtream").scrollIntoView({behavior:"smooth",block:"start"})}
-$("openXtream").onclick=()=>{$("xtream").classList.remove("hidden");$("m3u").classList.add("hidden");$("xtream").scrollIntoView({behavior:"smooth"})};
-$("openM3u").onclick=()=>{$("m3u").classList.remove("hidden");$("xtream").classList.add("hidden");$("m3u").scrollIntoView({behavior:"smooth"})};
-$("cancelXtream").onclick=()=>$("xtream").classList.add("hidden");
-$("cancelM3u").onclick=()=>$("m3u").classList.add("hidden");
+function openConnection(){page("xtream")}
+$("openXtream").onclick=()=>page("xtream");
+$("openM3u").onclick=()=>page("m3u");
+$("cancelXtream").onclick=()=>page("home");
+$("cancelM3u").onclick=()=>page("home");
 $("copyDevice").onclick=async()=>{try{await navigator.clipboard.writeText(id);message("Identifiant copié.")}catch(e){message("Copiez manuellement : "+id)}};
 
 function safeUrl(s){try{const u=new URL(s);return ["http:","https:"].includes(u.protocol)}catch(e){return false}}
@@ -607,15 +622,25 @@ function renderCategories(){
  const groups=["Toutes",...new Set([...allLiveCategories,...channels.map(x=>x.group||"Autres")])];
  groups.forEach(g=>{const b=document.createElement("button");b.textContent=g;b.classList.toggle("active",activeCategory===g);b.onclick=()=>{activeCategory=g;renderAll()};root.appendChild(b)});
 }
+function renderMediaCategories(target,items,active,setActive){
+ const root=$(target);root.innerHTML="";
+ const groups=["Toutes",...new Set(items.map(x=>x.group||"Autres").filter(Boolean))];
+ groups.forEach(group=>{const b=document.createElement("button");b.textContent=group;b.classList.toggle("active",active===group);b.onclick=()=>{setActive(group);renderAll()};root.appendChild(b)});
+}
 function renderAll(){
  if($("liveCount"))$("liveCount").textContent=channels.length;
  if($("movieCount"))$("movieCount").textContent=movies.length;
  if($("seriesCount"))$("seriesCount").textContent=series.length;
  const q=$("liveSearch").value.toLocaleLowerCase("fr");
  const live=channels.filter(x=>(activeCategory==="Toutes"||(x.group||"Autres")===activeCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(q));
+ const movieQuery=$("movieSearch").value.toLocaleLowerCase("fr"),seriesQuery=$("seriesSearch").value.toLocaleLowerCase("fr");
+ const visibleMovies=movies.filter(x=>(activeMovieCategory==="Toutes"||(x.group||"Autres")===activeMovieCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(movieQuery));
+ const visibleSeries=series.filter(x=>(activeSeriesCategory==="Toutes"||(x.group||"Autres")===activeSeriesCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(seriesQuery));
  renderList("liveList",live,"TV");
- renderList("movieList",movies,"Film",$("movieSearch").value);
- renderList("seriesList",series,"Série",$("seriesSearch").value);
+ renderList("movieList",visibleMovies,"Film");
+ renderList("seriesList",visibleSeries,"Série");
+ renderMediaCategories("movieCategories",movies,activeMovieCategory,value=>activeMovieCategory=value);
+ renderMediaCategories("seriesCategories",series,activeSeriesCategory,value=>activeSeriesCategory=value);
  renderCategories();
  const home=$("homeContent");home.innerHTML="";
  const picks=[...channels.slice(0,4),...movies.slice(0,2),...series.slice(0,2)];
