@@ -597,7 +597,9 @@ function renderCategories(){
  groups.forEach(g=>{const b=document.createElement("button");b.textContent=g;b.classList.toggle("active",activeCategory===g);b.onclick=()=>{activeCategory=g;renderAll()};root.appendChild(b)});
 }
 function renderAll(){
- $("liveCount").textContent=channels.length;$("movieCount").textContent=movies.length;$("seriesCount").textContent=series.length;
+ if($("liveCount"))$("liveCount").textContent=channels.length;
+ if($("movieCount"))$("movieCount").textContent=movies.length;
+ if($("seriesCount"))$("seriesCount").textContent=series.length;
  const q=$("liveSearch").value.toLocaleLowerCase("fr");
  const live=channels.filter(x=>(activeCategory==="Toutes"||(x.group||"Autres")===activeCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(q));
  renderList("liveList",live,"TV");
