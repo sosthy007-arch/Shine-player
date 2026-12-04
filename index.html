@@ -623,11 +623,26 @@ function renderList(target,list,type,query=""){
  if(!filtered.length){root.textContent="Aucun contenu disponible.";return}
  filtered.forEach(x=>root.appendChild(card(x,type)));
 }
-function normalizeCategory(value){return String(value||"Autres").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("fr")}
+function normalizeCategory(value){return String(value||"Autres").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\\s+/g," ").toLocaleLowerCase("fr")}
 function renderCategories(){
  const root=$("liveCategories");root.innerHTML="";
- const groups=["Toutes",...new Set([...allLiveCategories,...channels.map(x=>x.group||"Autres")].map(x=>String(x||"Autres").trim()).filter(Boolean))];
- groups.forEach(g=>{const b=document.createElement("button");b.textContent=g;b.classList.toggle("active",normalizeCategory(activeCategory)===normalizeCategory(g));b.onclick=()=>{activeCategory=g;renderAll()};root.appendChild(b)});
+ const seen=new Set();
+ const source=[...allLiveCategories,...channels.map(x=>x.group||"Autres")];
+ const groups=["Toutes"];
+ source.forEach(value=>{
+  const name=String(value||"Autres").trim();
+  const key=normalizeCategory(name);
+  if(name&&key&&key!=="toutes"&&!seen.has(key)){seen.add(key);groups.push(name)}
+ });
+ if(!groups.some(g=>normalizeCategory(g)===normalizeCategory(activeCategory)))activeCategory="Toutes";
+ groups.forEach(g=>{
+  const b=document.createElement("button");
+  b.type="button";b.textContent=g;
+  b.classList.toggle("active",g==="Toutes"?normalizeCategory(activeCategory)==="toutes":normalizeCategory(activeCategory)===normalizeCategory(g));
+  b.setAttribute("aria-pressed",String(g==="Toutes"?normalizeCategory(activeCategory)==="toutes":normalizeCategory(activeCategory)===normalizeCategory(g)));
+  b.onclick=()=>{activeCategory=g;renderAll()};
+  root.appendChild(b);
+ });
 }
 function renderMediaCategories(target,items,active,setActive){
  const root=$(target);root.innerHTML="";
