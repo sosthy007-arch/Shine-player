@@ -307,7 +307,7 @@ main{max-width:1500px;padding:18px}
 "use strict";
 const $=id=>document.getElementById(id);
 const pages=["home","live","movies","series","favorites","settings","payment"];
-let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes";
+let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes",allLiveCategories=[];
 function message(s){$("message").textContent=s}
 function save(key,value){try{localStorage.setItem("shine_"+key,JSON.stringify(value));return true}catch(e){message("Stockage indisponible sur cet appareil.");return false}}
 function read(key,def){try{return JSON.parse(localStorage.getItem("shine_"+key))??def}catch(e){return def}}
@@ -489,6 +489,8 @@ $("connectXtream").onclick=async()=>{
   if(!Array.isArray(liveData)||!Array.isArray(vodData)||!Array.isArray(seriesData))throw Error("Réponse du serveur IPTV invalide");
   const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
   const liveCategoryNames=categoryMap(liveCats),vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
+  allLiveCategories=liveCats.map(x=>x.category_name||"Autres");
+  save("live_categories",allLiveCategories);
   channels=liveData.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",group:x.category_name||liveCategoryNames.get(String(x.category_id))||"TV",logo:x.stream_icon||""}));
   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:x.category_name||vodCategoryNames.get(String(x.category_id))||"Films",logo:x.stream_icon||""}));
   series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:x.category_name||seriesCategoryNames.get(String(x.category_id))||"Séries",logo:x.cover||""}));
@@ -587,11 +589,11 @@ function renderList(target,list,type,query=""){
  const q=query.trim().toLocaleLowerCase("fr");
  const filtered=list.filter(x=>(x.name||"").toLocaleLowerCase("fr").includes(q));
  if(!filtered.length){root.textContent="Aucun contenu disponible.";return}
- filtered.slice(0,500).forEach(x=>root.appendChild(card(x,type)));
+ filtered.forEach(x=>root.appendChild(card(x,type)));
 }
 function renderCategories(){
  const root=$("liveCategories");root.innerHTML="";
- const groups=["Toutes",...new Set(channels.map(x=>x.group||"Autres"))].slice(0,40);
+ const groups=["Toutes",...new Set([...allLiveCategories,...channels.map(x=>x.group||"Autres")])];
  groups.forEach(g=>{const b=document.createElement("button");b.textContent=g;b.classList.toggle("active",activeCategory===g);b.onclick=()=>{activeCategory=g;renderAll()};root.appendChild(b)});
 }
 function renderAll(){
@@ -668,6 +670,7 @@ $("player").onplaying=()=>$("playStatus").textContent="Lecture en cours.";
 $("player").onerror=()=>$("playStatus").textContent="Erreur de lecture du flux.";
 
 channels=read("channels",[]);movies=read("movies",[]);series=read("series",[]);favorites=read("favorites",[]);
+allLiveCategories=read("live_categories",[]);
 const saved=read("xtream",null);
 if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved.credentials;$("server").value=server;$("username").value=credentials.username;$("password").value=credentials.password}
 renderAll();
