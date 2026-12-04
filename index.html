@@ -623,7 +623,7 @@ function renderList(target,list,type,query=""){
  if(!filtered.length){root.textContent="Aucun contenu disponible.";return}
  filtered.forEach(x=>root.appendChild(card(x,type)));
 }
-function normalizeCategory(value){return String(value||"Autres").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\\s+/g," ").toLocaleLowerCase("fr")}
+function normalizeCategory(value){return String(value||"Autres").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\s+/g," ").toLocaleLowerCase("fr")}
 function renderCategories(){
  const root=$("liveCategories");root.innerHTML="";
  const seen=new Set();
