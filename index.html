@@ -323,6 +323,28 @@ main{max-width:1500px;padding:18px}
 
 <footer>SHINE PLAYER · Lecteur indépendant · 2026</footer>
 
+<script>
+/* Navigation de secours : permet d'ouvrir les pages même si le script principal rencontre une erreur. */
+window.__shineMainReady=false;
+document.addEventListener("click",function(event){
+ if(window.__shineMainReady)return;
+ const button=event.target.closest("button");
+ if(!button)return;
+ const routes={
+  openXtream:"xtream",openM3u:"m3u",openPlaylistTile:"xtream",heroConnect:"xtream",
+  settingsQuick:"settings",settingsLive:"settings",heroPremium:"payment",homeBrowse:"live",
+  cancelXtream:"home",cancelM3u:"home"
+ };
+ let target=button.dataset.go||button.dataset.page||routes[button.id];
+ if(target==="plus")target="settings";
+ if(!target||!["home","live","movies","series","favorites","settings","payment","xtream","m3u"].includes(target))return;
+ event.preventDefault();
+ document.querySelectorAll("#home,#live,#movies,#series,#favorites,#settings,#payment,#xtream,#m3u").forEach(section=>{
+  section.classList.toggle("hidden",section.id!==target);
+ });
+ history.replaceState({shinePage:target},"","#"+target);
+},true);
+</script>
 <script async src="https://cdn.jsdelivr.net/npm/hls.js@1.6.13"></script>
 <script async src="https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.min.js"></script>
 <script>
@@ -771,6 +793,7 @@ const saved=read("xtream",null);
 if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved.credentials;$("server").value=server;$("username").value=credentials.username;$("password").value=credentials.password}
 renderAll();
 syncDevice();
+window.__shineMainReady=true;
 </script>
 </body>
 </html>
