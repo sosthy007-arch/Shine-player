@@ -298,7 +298,7 @@ main{max-width:1500px;padding:18px}
 </section>
 <section id="series" class="panel hidden media-screen">
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
- <section class="media-player-box"><video id="seriesPlayer" controls playsinline webkit-playsinline></video><h3 id="seriesPlayingTitle">Choisissez un épisode</h3><p id="seriesPlayStatus" class="muted">Lecteur Séries prêt.</p></section>
+ <section id="seriesPlayerBox" class="media-player-box hidden"><video id="seriesPlayer" controls playsinline webkit-playsinline></video><h3 id="seriesPlayingTitle">Choisissez un épisode</h3><p id="seriesPlayStatus" class="muted">Lecteur Séries prêt.</p></section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="seriesCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUTES LES SÉRIES</div><div id="seriesList" class="poster-grid"></div></section></div>
  <div id="seriesEpisodes"></div>
@@ -491,9 +491,10 @@ function streamEndpoint(kind,streamId,ext){
  const base=server.replace(/\/+$/,"");const u=new URL(base+"/"+kind+"/"+encodeURIComponent(credentials.username)+"/"+encodeURIComponent(credentials.password)+"/"+encodeURIComponent(streamId)+(ext?"."+ext:""));
  return u.toString();
 }
-function streamProxyEndpoint(streamId){
+function streamProxyEndpoint(streamId,kind="live",ext="ts"){
  const u=new URL(BACKEND_URL+"/api/stream");
  u.searchParams.set("server",server);u.searchParams.set("username",credentials.username);u.searchParams.set("password",credentials.password);u.searchParams.set("stream_id",String(streamId));
+ u.searchParams.set("kind",kind);u.searchParams.set("ext",ext);
  return u.toString();
 }
 $("connectXtream").onclick=async()=>{
@@ -566,7 +567,7 @@ $("connectXtream").onclick=async()=>{
    $("catalogStatus").textContent=window.shineCatalogFailures.length?"Certaines catégories ont échoué : "+window.shineCatalogFailures.slice(0,3).join(" | "):"Tous les catalogues sont chargés."; 
    const categoryMap=list=>new Map(list.map(c=>[String(c.category_id),c.category_name||"Autres"]));
    const vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats);
-   movies=vodData.map(x=>({name:x.name||"Film",url:streamEndpoint("movie",x.stream_id,String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")),group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""}));
+   movies=vodData.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",url:streamProxyEndpoint(x.stream_id,"movie",ext),group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""}});
    series=seriesData.map(x=>({name:x.name||"Série",id:x.series_id,group:seriesCategoryNames.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||""}));
    save("movies",movies);save("series",series);renderAll();
    const failedCount=liveResult.failures.length+vodResult.failures.length+seriesResult.failures.length;
@@ -642,7 +643,7 @@ function play(item){
 const mediaPlayers={movie:{hls:null,videoId:"moviePlayer",titleId:"moviePlayingTitle",statusId:"moviePlayStatus"},series:{hls:null,videoId:"seriesPlayer",titleId:"seriesPlayingTitle",statusId:"seriesPlayStatus"}};
 function playMedia(item,kind){
  const cfg=mediaPlayers[kind];if(!cfg||!item||!item.url)return;
- if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");
+ if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");else $("seriesPlayerBox").classList.remove("hidden");
  const v=$(cfg.videoId);if(cfg.hls){cfg.hls.destroy();cfg.hls=null}
  v.onerror=null;v.pause();v.removeAttribute("src");v.load();
  $(cfg.titleId).textContent=item.name||"Lecture";
@@ -731,8 +732,8 @@ function renderAll(){
  const q=$("liveSearch").value.toLocaleLowerCase("fr");
  const live=channels.filter(x=>(normalizeCategory(activeCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(q));
  const movieQuery=$("movieSearch").value.toLocaleLowerCase("fr"),seriesQuery=$("seriesSearch").value.toLocaleLowerCase("fr");
- const visibleMovies=movies.filter(x=>(activeMovieCategory==="Toutes"||(x.group||"Autres")===activeMovieCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(movieQuery));
- const visibleSeries=series.filter(x=>(activeSeriesCategory==="Toutes"||(x.group||"Autres")===activeSeriesCategory)&&(x.name||"").toLocaleLowerCase("fr").includes(seriesQuery));
+ const visibleMovies=movies.filter(x=>(normalizeCategory(activeMovieCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeMovieCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(movieQuery));
+ const visibleSeries=series.filter(x=>(normalizeCategory(activeSeriesCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeSeriesCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(seriesQuery));
  renderList("liveList",live,"TV");
  renderList("movieList",visibleMovies,"Film");
  renderList("seriesList",visibleSeries,"Série");
@@ -756,7 +757,7 @@ async function openSeries(item){
    const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
    const b=document.createElement("button");b.className="secondary";b.style.display="block";b.style.width="100%";b.style.textAlign="left";b.style.margin="6px 0";
    b.textContent=(ep.title||("Épisode "+(index+1)))+" · Saison "+(ep.season||"");
-   b.onclick=()=>{playMedia({name:item.name+" - "+(ep.title||"Épisode "+(index+1)),url:streamEndpoint("series",ep.id,ext)},"series")};root.appendChild(b);
+   b.onclick=()=>{playMedia({name:item.name+" - "+(ep.title||"Épisode "+(index+1)),url:streamProxyEndpoint(ep.id,"series",ext)},"series")};root.appendChild(b);
   });
  }catch(e){$("seriesEpisodes").textContent="Impossible de charger les épisodes : "+e.message}
 }
