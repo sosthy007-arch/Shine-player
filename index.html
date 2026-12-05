@@ -207,6 +207,10 @@ main{max-width:1500px;padding:18px}
 .media-content-column .poster-card .poster-name{color:#fff;white-space:normal;min-height:38px}
 #seriesEpisodes{padding:12px;background:#0b2057}
 @media(max-width:800px){.media-screen{padding:8px}.media-heading{margin:4px 2px 10px;gap:8px;flex-wrap:wrap}.media-heading input{max-width:none}.media-columns{grid-template-columns:minmax(105px,.72fr) minmax(0,1.6fr);gap:7px}.media-category-list{max-height:68vh}.media-category-list button{padding:11px 8px;font-size:11px}.media-content-column .poster-grid{padding:7px;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.media-content-column .poster-card .poster-name{font-size:11px}}
+
+.media-player-box{background:#111;border:1px solid rgba(216,173,82,.35);border-radius:12px;padding:12px;margin:12px 0 18px}
+.media-player-box video{display:block;width:100%;max-height:55vh;aspect-ratio:16/9;background:#000;border-radius:8px}
+.media-player-box h3{margin:10px 0 4px;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -274,11 +278,13 @@ main{max-width:1500px;padding:18px}
 
 <section id="movies" class="panel hidden media-screen">
  <div class="media-heading"><h2>FILMS</h2><input id="movieSearch" placeholder="Rechercher un film..."></div>
+ <section class="media-player-box"><video id="moviePlayer" controls playsinline webkit-playsinline></video><h3 id="moviePlayingTitle">Choisissez un film</h3><p id="moviePlayStatus" class="muted">Lecteur Films prêt.</p></section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="movieCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUS LES FILMS</div><div id="movieList" class="poster-grid"></div></section></div>
 </section>
 <section id="series" class="panel hidden media-screen">
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
+ <section class="media-player-box"><video id="seriesPlayer" controls playsinline webkit-playsinline></video><h3 id="seriesPlayingTitle">Choisissez un épisode</h3><p id="seriesPlayStatus" class="muted">Lecteur Séries prêt.</p></section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="seriesCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUTES LES SÉRIES</div><div id="seriesList" class="poster-grid"></div></section></div>
  <div id="seriesEpisodes"></div>
@@ -482,7 +488,7 @@ $("connectXtream").onclick=async()=>{
      const category=categories[index];
      const categoryName=category.category_name||category.category_id||"catégorie";
      let lastError=null,loaded=false;
-     for(let attempt=1;attempt<=3&&!loaded;attempt++){
+     for(let attempt=1;attempt<=5&&!loaded;attempt++){
       try{
        if(category.category_id===undefined||category.category_id===null)throw Error("ID de catégorie absent");
        const part=await xtreamRequest(action,{category_id:category.category_id});
@@ -490,8 +496,8 @@ $("connectXtream").onclick=async()=>{
        results[index]=part.map(item=>({...item,category_id:item.category_id??category.category_id,category_name:item.category_name||category.category_name||"Autres"}));loaded=true;
       }catch(error){
        lastError=error;
-       if(attempt<3){
-        $("xtreamStatus").textContent="Chargement "+label+" : "+categoryName+" · nouvelle tentative "+(attempt+1)+"/3…";
+       if(attempt<5){
+        $("xtreamStatus").textContent="Chargement "+label+" : "+categoryName+" · nouvelle tentative "+(attempt+1)+"/5…";
         await new Promise(resolve=>setTimeout(resolve,1200*attempt));
        }
       }
@@ -595,6 +601,27 @@ function play(item){
   v.src=item.url;v.play().catch(()=>{$("playStatus").textContent="Lecture impossible. Vérifiez le flux ou son format."});
  }
 }
+const mediaPlayers={movie:{hls:null,videoId:"moviePlayer",titleId:"moviePlayingTitle",statusId:"moviePlayStatus"},series:{hls:null,videoId:"seriesPlayer",titleId:"seriesPlayingTitle",statusId:"seriesPlayStatus"}};
+function playMedia(item,kind){
+ const cfg=mediaPlayers[kind];if(!cfg||!item||!item.url)return;
+ const v=$(cfg.videoId);if(cfg.hls){cfg.hls.destroy();cfg.hls=null}
+ if(hls){hls.destroy();hls=null}
+ if(mpegtsPlayer){mpegtsPlayer.destroy();mpegtsPlayer=null}
+ v.onerror=null;v.pause();v.removeAttribute("src");v.load();
+ $(cfg.titleId).textContent=item.name||"Lecture";
+ $(cfg.statusId).textContent="Chargement du contenu...";
+ v.onerror=()=>{$(cfg.statusId).textContent="Lecture impossible : flux inaccessible ou format non pris en charge par le fournisseur."};
+ const isHls=/\\.m3u8($|[?#])/i.test(item.url);
+ if(isHls&&window.Hls&&Hls.isSupported()){
+  cfg.hls=new Hls({enableWorker:true,lowLatencyMode:false});
+  cfg.hls.loadSource(item.url);cfg.hls.attachMedia(v);
+  cfg.hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours."}).catch(()=>{$(cfg.statusId).textContent="Flux chargé. Appuyez sur Lecture."}));
+  cfg.hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){$(cfg.statusId).textContent="Erreur de lecture : "+d.details+". Le flux peut être indisponible ou bloquer HLS/CORS."}});
+ }else{
+  v.src=item.url;
+  v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours."}).catch(()=>{$(cfg.statusId).textContent="Flux chargé. Appuyez sur Lecture."});
+ }
+}
 function isFavorite(item){return favorites.some(x=>(x.url&&item.url&&x.url===item.url)||(!x.url&&x.id&&item.id&&String(x.id)===String(item.id)))}
 function toggleFavorite(item){
  if(isFavorite(item))favorites=favorites.filter(x=>!((x.url&&item.url&&x.url===item.url)||(!x.url&&x.id&&item.id&&String(x.id)===String(item.id))));
@@ -608,7 +635,7 @@ function card(item,type){
  }else wrap.appendChild(makePosterPlaceholder(type));
  const title=document.createElement("div");title.className="poster-name";title.textContent=item.name||"Contenu";wrap.appendChild(title);
  const b=document.createElement("button");b.className="secondary";b.textContent=(type==="TV"||item.url)?"Regarder":"Ouvrir";
- b.onclick=()=>{if(type==="TV"||item.url){play(item);page("live")}else if(item.id)openSeries(item)};
+ b.onclick=()=>{if(type==="TV"){play(item);page("live")}else if(type==="Film"){playMedia(item,"movie")}else if(item.id)openSeries(item)};
  wrap.appendChild(b);
  const fav=document.createElement("button");fav.className="secondary";fav.textContent=isFavorite(item)?"★":"☆";fav.setAttribute("aria-label","Favoris");fav.onclick=()=>toggleFavorite(item);wrap.appendChild(fav);
  return wrap;
@@ -692,7 +719,7 @@ async function openSeries(item){
    const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
    const b=document.createElement("button");b.className="secondary";b.style.display="block";b.style.width="100%";b.style.textAlign="left";b.style.margin="6px 0";
    b.textContent=(ep.title||("Épisode "+(index+1)))+" · Saison "+(ep.season||"");
-   b.onclick=()=>{play({name:item.name+" - "+(ep.title||"Épisode "+(index+1)),url:streamEndpoint("series",ep.id,ext)});page("live")};root.appendChild(b);
+   b.onclick=()=>{playMedia({name:item.name+" - "+(ep.title||"Épisode "+(index+1)),url:streamEndpoint("series",ep.id,ext)},"series")};root.appendChild(b);
   });
  }catch(e){$("seriesEpisodes").textContent="Impossible de charger les épisodes : "+e.message}
 }
