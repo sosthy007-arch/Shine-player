@@ -542,9 +542,11 @@ $("connectXtream").onclick=async()=>{
    // La navigation vers le direct ne dépend plus du chargement des films et séries.
    $("xtream").classList.add("hidden");page("live");
    $("xtreamStatus").textContent="TV prête : "+channels.length+" chaînes. Chargement des films et séries…";
-  allMovieCategories=vodCats.map(x=>x.category_name||"Autres");save("movie_categories",allMovieCategories);renderAll();\n  const vodResult=await fetchCatalog("get_vod_streams",vodCats,"Films");
+  allMovieCategories=vodCats.map(x=>x.category_name||"Autres");save("movie_categories",allMovieCategories);renderAll();
+  const vodResult=await fetchCatalog("get_vod_streams",vodCats,"Films");
   $("xtreamStatus").textContent="Films chargés : "+vodResult.items.length+". Chargement des séries…";
-  allSeriesCategories=seriesCats.map(x=>x.category_name||"Autres");save("series_categories",allSeriesCategories);renderAll();\n  const seriesResult=await fetchCatalog("get_series",seriesCats,"Séries");
+  allSeriesCategories=seriesCats.map(x=>x.category_name||"Autres");save("series_categories",allSeriesCategories);renderAll();
+  const seriesResult=await fetchCatalog("get_series",seriesCats,"Séries");
    const vodData=vodResult.items,seriesData=seriesResult.items;
    window.shineCatalogFailures=[...liveResult.failures.map(x=>"TV · "+x),...vodResult.failures.map(x=>"Films · "+x),...seriesResult.failures.map(x=>"Séries · "+x)];
    $("catalogStatus").textContent=window.shineCatalogFailures.length?"Certaines catégories ont échoué : "+window.shineCatalogFailures.slice(0,3).join(" | "):"Tous les catalogues sont chargés."; 
