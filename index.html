@@ -605,13 +605,11 @@ const mediaPlayers={movie:{hls:null,videoId:"moviePlayer",titleId:"moviePlayingT
 function playMedia(item,kind){
  const cfg=mediaPlayers[kind];if(!cfg||!item||!item.url)return;
  const v=$(cfg.videoId);if(cfg.hls){cfg.hls.destroy();cfg.hls=null}
- if(hls){hls.destroy();hls=null}
- if(mpegtsPlayer){mpegtsPlayer.destroy();mpegtsPlayer=null}
  v.onerror=null;v.pause();v.removeAttribute("src");v.load();
  $(cfg.titleId).textContent=item.name||"Lecture";
  $(cfg.statusId).textContent="Chargement du contenu...";
  v.onerror=()=>{$(cfg.statusId).textContent="Lecture impossible : flux inaccessible ou format non pris en charge par le fournisseur."};
- const isHls=/\\.m3u8($|[?#])/i.test(item.url);
+ const isHls=/\.m3u8($|[?#])/i.test(item.url);
  if(isHls&&window.Hls&&Hls.isSupported()){
   cfg.hls=new Hls({enableWorker:true,lowLatencyMode:false});
   cfg.hls.loadSource(item.url);cfg.hls.attachMedia(v);
