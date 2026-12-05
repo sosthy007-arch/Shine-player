@@ -210,6 +210,13 @@ main{max-width:1500px;padding:18px}
 
 .media-player-box{background:#111;border:1px solid rgba(216,173,82,.35);border-radius:12px;padding:12px;margin:12px 0 18px}
 .media-player-box video{display:block;width:100%;max-height:55vh;aspect-ratio:16/9;background:#000;border-radius:8px}
+.movie-player-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.94)}
+.movie-player-overlay.hidden{display:none!important}.movie-player-dialog{width:min(100%,1000px);background:#071943;border:1px solid #4c8de6;border-radius:12px;padding:12px;box-shadow:0 12px 50px #000}
+.movie-player-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#fff}.movie-player-heading strong{color:#fff;font-size:16px}
+.movie-player-dialog video{display:block;width:100%;max-height:68vh;aspect-ratio:16/9;background:#000;border-radius:7px}
+.movie-player-actions{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:12px}.movie-player-actions button{min-width:75px;padding:10px 13px}
+.movie-player-dialog #moviePlayStatus{margin:9px 2px 2px}
+@media(max-width:600px){.movie-player-overlay{padding:6px}.movie-player-dialog{padding:8px}.movie-player-dialog video{max-height:58vh}.movie-player-actions{gap:6px}.movie-player-actions button{min-width:65px;padding:9px 10px;font-size:12px}}
 .media-player-box h3{margin:10px 0 4px;color:var(--gold)}
 </style>
 </head>
@@ -278,7 +285,14 @@ main{max-width:1500px;padding:18px}
 
 <section id="movies" class="panel hidden media-screen">
  <div class="media-heading"><h2>FILMS</h2><input id="movieSearch" placeholder="Rechercher un film..."></div>
- <section class="media-player-box"><video id="moviePlayer" controls playsinline webkit-playsinline></video><h3 id="moviePlayingTitle">Choisissez un film</h3><p id="moviePlayStatus" class="muted">Lecteur Films prêt.</p></section>
+ <section id="moviePlayerOverlay" class="movie-player-overlay hidden" aria-label="Lecteur de film">
+  <div class="movie-player-dialog">
+   <div class="movie-player-heading"><strong id="moviePlayingTitle">Lecture du film</strong><button id="closeMoviePlayer" class="secondary" type="button">✕</button></div>
+   <video id="moviePlayer" controls playsinline webkit-playsinline></video>
+   <div class="movie-player-actions"><button id="movieBack10" class="secondary" type="button">↶ 10 s</button><button id="movieTogglePlay" type="button">▶ Lecture</button><button id="movieForward10" class="secondary" type="button">10 s ↷</button><button id="movieFullscreen" class="secondary" type="button">⛶</button></div>
+   <p id="moviePlayStatus" class="muted">Chargement du film...</p>
+  </div>
+ </section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="movieCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUS LES FILMS</div><div id="movieList" class="poster-grid"></div></section></div>
 </section>
@@ -628,6 +642,7 @@ function play(item){
 const mediaPlayers={movie:{hls:null,videoId:"moviePlayer",titleId:"moviePlayingTitle",statusId:"moviePlayStatus"},series:{hls:null,videoId:"seriesPlayer",titleId:"seriesPlayingTitle",statusId:"seriesPlayStatus"}};
 function playMedia(item,kind){
  const cfg=mediaPlayers[kind];if(!cfg||!item||!item.url)return;
+ if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");
  const v=$(cfg.videoId);if(cfg.hls){cfg.hls.destroy();cfg.hls=null}
  v.onerror=null;v.pause();v.removeAttribute("src");v.load();
  $(cfg.titleId).textContent=item.name||"Lecture";
@@ -746,6 +761,13 @@ async function openSeries(item){
  }catch(e){$("seriesEpisodes").textContent="Impossible de charger les épisodes : "+e.message}
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("movieBack10").onclick=()=>{const v=$("moviePlayer");if(Number.isFinite(v.duration))v.currentTime=Math.max(0,v.currentTime-10)};
+$("movieForward10").onclick=()=>{const v=$("moviePlayer");if(Number.isFinite(v.duration))v.currentTime=Math.min(v.duration,v.currentTime+10)};
+$("movieTogglePlay").onclick=()=>{const v=$("moviePlayer");if(v.paused)v.play().catch(()=>{$("moviePlayStatus").textContent="Appuyez sur Lecture dans la vidéo pour démarrer."});else v.pause()};
+$("moviePlayer").addEventListener("play",()=>{$("movieTogglePlay").textContent="Ⅱ Pause"});
+$("moviePlayer").addEventListener("pause",()=>{$("movieTogglePlay").textContent="▶ Lecture"});
+$("closeMoviePlayer").onclick=()=>{const v=$("moviePlayer");v.pause();$("moviePlayerOverlay").classList.add("hidden")};
+$("movieFullscreen").onclick=async()=>{const v=$("moviePlayer");try{if(document.fullscreenElement)await document.exitFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}catch(e){if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}};
 $("liveSearch").oninput=renderAll;$("movieSearch").oninput=renderAll;$("seriesSearch").oninput=renderAll;
 
 function renderFavorites(){
