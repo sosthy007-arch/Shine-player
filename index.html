@@ -323,7 +323,7 @@ main{max-width:1500px;padding:18px}
 "use strict";
 const $=id=>document.getElementById(id);
 const pages=["home","live","movies","series","favorites","settings","payment","xtream","m3u"];
-let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes",allLiveCategories=[],activeMovieCategory="Toutes",activeSeriesCategory="Toutes";
+let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes",allLiveCategories=[],allMovieCategories=[],allSeriesCategories=[],activeMovieCategory="Toutes",activeSeriesCategory="Toutes";
 function message(s){$("message").textContent=s}
 function save(key,value){try{localStorage.setItem("shine_"+key,JSON.stringify(value));return true}catch(e){message("Stockage indisponible sur cet appareil.");return false}}
 function read(key,def){try{return JSON.parse(localStorage.getItem("shine_"+key))??def}catch(e){return def}}
@@ -514,9 +514,9 @@ $("connectXtream").onclick=async()=>{
    // La navigation vers le direct ne dépend plus du chargement des films et séries.
    $("xtream").classList.add("hidden");page("live");
    $("xtreamStatus").textContent="TV prête : "+channels.length+" chaînes. Chargement des films et séries…";
-  const vodResult=await fetchCatalog("get_vod_streams",vodCats,"Films");
+  allMovieCategories=vodCats.map(x=>x.category_name||"Autres");save("movie_categories",allMovieCategories);renderAll();\n  const vodResult=await fetchCatalog("get_vod_streams",vodCats,"Films");
   $("xtreamStatus").textContent="Films chargés : "+vodResult.items.length+". Chargement des séries…";
-  const seriesResult=await fetchCatalog("get_series",seriesCats,"Séries");
+  allSeriesCategories=seriesCats.map(x=>x.category_name||"Autres");save("series_categories",allSeriesCategories);renderAll();\n  const seriesResult=await fetchCatalog("get_series",seriesCats,"Séries");
    const vodData=vodResult.items,seriesData=seriesResult.items;
    window.shineCatalogFailures=[...liveResult.failures.map(x=>"TV · "+x),...vodResult.failures.map(x=>"Films · "+x),...seriesResult.failures.map(x=>"Séries · "+x)];
    $("catalogStatus").textContent=window.shineCatalogFailures.length?"Certaines catégories ont échoué : "+window.shineCatalogFailures.slice(0,3).join(" | "):"Tous les catalogues sont chargés."; 
@@ -644,10 +644,21 @@ function renderCategories(){
   root.appendChild(b);
  });
 }
-function renderMediaCategories(target,items,active,setActive){
+function renderMediaCategories(target,items,categoryNames,active,setActive){
  const root=$(target);root.innerHTML="";
- const groups=["Toutes",...new Set(items.map(x=>x.group||"Autres").filter(Boolean))];
- groups.forEach(group=>{const b=document.createElement("button");b.textContent=group;b.classList.toggle("active",active===group);b.onclick=()=>{setActive(group);renderAll()};root.appendChild(b)});
+ const seen=new Set(),groups=["Toutes"];
+ [...categoryNames,...items.map(x=>x.group||"Autres")].forEach(value=>{
+  const group=String(value||"Autres").trim(),key=normalizeCategory(group);
+  if(group&&key&&key!=="toutes"&&!seen.has(key)){seen.add(key);groups.push(group)}
+ });
+ if(!groups.some(group=>normalizeCategory(group)===normalizeCategory(active)))active="Toutes";
+ groups.forEach(group=>{
+  const b=document.createElement("button");b.type="button";b.textContent=group;
+  b.classList.toggle("active",normalizeCategory(active)===normalizeCategory(group));
+  b.setAttribute("aria-pressed",String(normalizeCategory(active)===normalizeCategory(group)));
+  b.onclick=()=>{setActive(group);renderAll()};
+  root.appendChild(b);
+ });
 }
 function renderAll(){
  if($("liveCount"))$("liveCount").textContent=channels.length;
@@ -661,8 +672,8 @@ function renderAll(){
  renderList("liveList",live,"TV");
  renderList("movieList",visibleMovies,"Film");
  renderList("seriesList",visibleSeries,"Série");
- renderMediaCategories("movieCategories",movies,activeMovieCategory,value=>activeMovieCategory=value);
- renderMediaCategories("seriesCategories",series,activeSeriesCategory,value=>activeSeriesCategory=value);
+ renderMediaCategories("movieCategories",movies,allMovieCategories,activeMovieCategory,value=>activeMovieCategory=value);
+ renderMediaCategories("seriesCategories",series,allSeriesCategories,activeSeriesCategory,value=>activeSeriesCategory=value);
  renderCategories();
  const home=$("homeContent");home.innerHTML="";
  const picks=[...channels.slice(0,4),...movies.slice(0,2),...series.slice(0,2)];
@@ -730,7 +741,7 @@ $("player").onplaying=()=>$("playStatus").textContent="Lecture en cours.";
 $("player").onerror=()=>$("playStatus").textContent="Erreur de lecture du flux.";
 
 channels=read("channels",[]);movies=read("movies",[]);series=read("series",[]);favorites=read("favorites",[]);
-allLiveCategories=read("live_categories",[]);
+allLiveCategories=read("live_categories",[]);allMovieCategories=read("movie_categories",[]);allSeriesCategories=read("series_categories",[]);
 const saved=read("xtream",null);
 if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved.credentials;$("server").value=server;$("username").value=credentials.username;$("password").value=credentials.password}
 renderAll();
