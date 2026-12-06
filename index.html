@@ -481,7 +481,7 @@ function page(name,addHistory=true){
  if(name==="plus")name="settings";
  if(name!=="live")stopLivePlayback();
  if(name!=="movies")stopMediaPlayback("movie");
- if(name!=="series")stopMediaPlayback("series");
+ if(name!=="series"){stopMediaPlayback("series");const details=$("seriesDetailOverlay");if(details)details.classList.add("hidden");}
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
  if(name==="live"||name==="movies"||name==="series")renderAll();
@@ -871,8 +871,9 @@ function renderSeriesEpisodes(season){
   const strong=document.createElement("strong");strong.textContent=episodeName;b.appendChild(strong);
   const small=document.createElement("small");small.textContent="Saison "+season+" · Épisode "+(ep.episode_num||index+1);b.appendChild(small);
   b.onclick=()=>{
+   const seriesName=activeSeriesItem?.name||"Série";
    closeSeriesDetails();
-   playMedia({name:(activeSeriesItem?.name||"Série")+" - "+episodeName,url:streamProxyEndpoint(ep.id,"series",ext)},"series");
+   playMedia({name:seriesName+" - "+episodeName,url:streamProxyEndpoint(ep.id,"series",ext)},"series");
   };
   root.appendChild(b);
  });
