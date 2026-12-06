@@ -424,9 +424,35 @@ function stopLivePlayback(){
  $("playingTitle").textContent="Choisissez une chaîne";
  $("playStatus").textContent="Lecteur arrêté.";
 }
+function stopMediaPlayback(kind){
+ const cfg=mediaPlayers[kind];if(!cfg)return;
+ if(cfg.hls){try{cfg.hls.destroy()}catch(e){}cfg.hls=null}
+ const v=$(cfg.videoId);
+ if(v){
+  try{v.pause()}catch(e){}
+  v.onerror=null;
+  v.removeAttribute("src");
+  try{v.srcObject=null}catch(e){}
+  try{v.load()}catch(e){}
+ }
+ if(kind==="movie"){
+  const overlay=$("moviePlayerOverlay");if(overlay)overlay.classList.add("hidden");
+  $("moviePlayStatus").textContent="Lecteur arrêté.";
+ }else{
+  const box=$("seriesPlayerBox");if(box)box.classList.add("hidden");
+  $("seriesPlayStatus").textContent="Lecteur arrêté.";
+ }
+}
+function stopAllPlayback(){
+ stopLivePlayback();
+ stopMediaPlayback("movie");
+ stopMediaPlayback("series");
+}
 function page(name,addHistory=true){
  if(name==="plus")name="settings";
  if(name!=="live")stopLivePlayback();
+ if(name!=="movies")stopMediaPlayback("movie");
+ if(name!=="series")stopMediaPlayback("series");
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
  if(name==="live"||name==="movies"||name==="series")renderAll();
@@ -438,7 +464,7 @@ window.addEventListener("popstate",event=>{
  const target=event.state&&pages.includes(event.state.shinePage)?event.state.shinePage:(pages.includes(hashPage)?hashPage:"home");
  page(target,false);
 });
-window.addEventListener("pagehide",stopLivePlayback);
+window.addEventListener("pagehide",stopAllPlayback);
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>page(b.dataset.go));
 $("settingsQuick").onclick=()=>page("settings");
@@ -784,7 +810,7 @@ $("movieForward10").onclick=()=>{const v=$("moviePlayer");if(Number.isFinite(v.d
 $("movieTogglePlay").onclick=()=>{const v=$("moviePlayer");if(v.paused)v.play().catch(()=>{$("moviePlayStatus").textContent="Appuyez sur Lecture dans la vidéo pour démarrer."});else v.pause()};
 $("moviePlayer").addEventListener("play",()=>{$("movieTogglePlay").textContent="Ⅱ Pause"});
 $("moviePlayer").addEventListener("pause",()=>{$("movieTogglePlay").textContent="▶ Lecture"});
-$("closeMoviePlayer").onclick=()=>{const v=$("moviePlayer");v.pause();$("moviePlayerOverlay").classList.add("hidden")};
+$("closeMoviePlayer").onclick=()=>stopMediaPlayback("movie");
 $("movieFullscreen").onclick=async()=>{const v=$("moviePlayer");try{if(document.fullscreenElement)await document.exitFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}catch(e){if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}};
 $("liveSearch").oninput=renderAll;$("movieSearch").oninput=renderAll;$("seriesSearch").oninput=renderAll;
 
