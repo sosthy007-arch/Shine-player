@@ -425,9 +425,13 @@ async function restoreDeviceCatalogs(){
    const request=db.transaction("catalogs","readonly").objectStore("catalogs").get("shine_"+key);
    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
   })));
-  keys.forEach((key,index)=>{if(values[index]!==undefined){
-   if(key==="channels")channels=values[index];else if(key==="movies")movies=values[index];else if(key==="series")series=values[index];else if(key==="favorites")favorites=values[index];else if(key==="live_categories")allLiveCategories=values[index];else if(key==="movie_categories")allMovieCategories=values[index];else if(key==="series_categories")allSeriesCategories=values[index];
-  }});
+  keys.forEach((key,index)=>{
+   const value=values[index]!==undefined?values[index]:read(key,null);
+   if(value!==null){
+    if(key==="channels")channels=value;else if(key==="movies")movies=value;else if(key==="series")series=value;else if(key==="favorites")favorites=value;else if(key==="live_categories")allLiveCategories=value;else if(key==="movie_categories")allMovieCategories=value;else if(key==="series_categories")allSeriesCategories=value;
+    if(values[index]===undefined)saveToDevice(key,value).catch(()=>{});
+   }
+  });
   renderAll();
  }catch(e){/* Le stockage local classique reste utilisé si IndexedDB n'est pas disponible. */}
 }
@@ -942,6 +946,7 @@ $("removePlaylist").onclick=()=>{
  if(!confirm("Supprimer les playlists et contenus enregistrés sur cet appareil ?"))return;
  channels=[];movies=[];series=[];favorites=[];credentials=null;server="";
  ["shine_channels","shine_movies","shine_series","shine_favorites","shine_xtream"].forEach(k=>localStorage.removeItem(k));
+ shineDBPromise.then(db=>{const tx=db.transaction("catalogs","readwrite");["channels","movies","series","favorites"].forEach(k=>tx.objectStore("catalogs").delete("shine_"+k));}).catch(()=>{});
  $("server").value="";$("username").value="";$("password").value="";
  renderAll();renderFavorites();page("home");message("Données de playlist supprimées.");
 };
