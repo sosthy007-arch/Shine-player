@@ -396,8 +396,41 @@ const $=id=>document.getElementById(id);
 const pages=["home","live","movies","series","favorites","settings","payment","xtream","m3u"];
 let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes",allLiveCategories=[],allMovieCategories=[],allSeriesCategories=[],activeMovieCategory="Toutes",activeSeriesCategory="Toutes";
 function message(s){$("message").textContent=s}
-function save(key,value){try{localStorage.setItem("shine_"+key,JSON.stringify(value));return true}catch(e){message("Stockage indisponible sur cet appareil.");return false}}
+const shineDBPromise=new Promise((resolve,reject)=>{
+ if(!("indexedDB" in window)){reject(Error("IndexedDB indisponible"));return;}
+ const request=indexedDB.open("shine-player-storage",1);
+ request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("catalogs"))request.result.createObjectStore("catalogs");};
+ request.onsuccess=()=>resolve(request.result);
+ request.onerror=()=>reject(request.error||Error("Ouverture du stockage impossible"));
+});
+function saveToDevice(key,value){
+ return shineDBPromise.then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction("catalogs","readwrite");
+  tx.objectStore("catalogs").put(value,"shine_"+key);
+  tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||Error("Écriture impossible"));tx.onabort=()=>reject(tx.error||Error("Écriture annulée"));
+ }));
+}
+function save(key,value){
+ let localSaved=true;
+ try{localStorage.setItem("shine_"+key,JSON.stringify(value));}catch(e){localSaved=false;}
+ saveToDevice(key,value).catch(()=>{if(!localSaved)message("Espace de stockage insuffisant sur cet appareil.");});
+ return localSaved;
+}
 function read(key,def){try{return JSON.parse(localStorage.getItem("shine_"+key))??def}catch(e){return def}}
+async function restoreDeviceCatalogs(){
+ try{
+  const db=await shineDBPromise;
+  const keys=["channels","movies","series","favorites","live_categories","movie_categories","series_categories"];
+  const values=await Promise.all(keys.map(key=>new Promise((resolve,reject)=>{
+   const request=db.transaction("catalogs","readonly").objectStore("catalogs").get("shine_"+key);
+   request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+  })));
+  keys.forEach((key,index)=>{if(values[index]!==undefined){
+   if(key==="channels")channels=values[index];else if(key==="movies")movies=values[index];else if(key==="series")series=values[index];else if(key==="favorites")favorites=values[index];else if(key==="live_categories")allLiveCategories=values[index];else if(key==="movie_categories")allMovieCategories=values[index];else if(key==="series_categories")allSeriesCategories=values[index];
+  }});
+  renderAll();
+ }catch(e){/* Le stockage local classique reste utilisé si IndexedDB n'est pas disponible. */}
+}
 function deviceID(){
  let id=localStorage.getItem("shine_device_id");
  if(!id){const bytes=crypto.getRandomValues(new Uint8Array(6));id="SHINE-"+Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();localStorage.setItem("shine_device_id",id)}
@@ -939,6 +972,7 @@ allLiveCategories=read("live_categories",[]);allMovieCategories=read("movie_cate
 const saved=read("xtream",null);
 if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved.credentials;$("server").value=server;$("username").value=credentials.username;$("password").value=credentials.password}
 renderAll();
+restoreDeviceCatalogs().finally(()=>renderAll());
 syncDevice();
 window.__shineMainReady=true;
 </script>
