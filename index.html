@@ -218,6 +218,22 @@ main{max-width:1500px;padding:18px}
 .movie-player-dialog #moviePlayStatus{margin:9px 2px 2px}
 @media(max-width:600px){.movie-player-overlay{padding:6px}.movie-player-dialog{padding:8px}.movie-player-dialog video{max-height:58vh}.movie-player-actions{gap:6px}.movie-player-actions button{min-width:65px;padding:9px 10px;font-size:12px}}
 .media-player-box h3{margin:10px 0 4px;color:var(--gold)}
+.series-detail-overlay,.series-video-overlay{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.94);overflow:auto}
+.series-detail-overlay.hidden,.series-video-overlay.hidden{display:none!important}
+.series-detail-dialog,.series-video-dialog{width:min(100%,850px);max-height:94vh;overflow:auto;background:#071943;border:1px solid #4c8de6;border-radius:14px;padding:14px;box-shadow:0 12px 50px #000}
+.series-detail-heading,.series-video-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.series-detail-body{display:grid;grid-template-columns:minmax(105px,190px) 1fr;gap:15px;align-items:start}
+.series-detail-poster{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#102b70}
+.series-detail-body h2{margin:0 0 9px;color:#fff}
+.series-detail-body p{color:#cbd8f5;line-height:1.5;white-space:pre-line}
+.series-season-area{margin-top:16px}
+.series-season-area label{font-weight:bold;color:#fff}
+.series-episodes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:10px}
+.series-episode-button{width:100%;text-align:left;background:#153b80;color:#fff;border:1px solid #477ac7;padding:12px}
+.series-episode-button small{display:block;color:#c6d9ff;margin-top:5px}
+.series-video-dialog video{display:block;width:100%;max-height:70vh;aspect-ratio:16/9;background:#000;border-radius:8px}
+@media(max-width:520px){.series-detail-overlay,.series-video-overlay{padding:5px}.series-detail-dialog,.series-video-dialog{padding:9px}.series-detail-body{grid-template-columns:95px 1fr;gap:10px}.series-detail-body h2{font-size:18px}.series-episodes-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -298,7 +314,20 @@ main{max-width:1500px;padding:18px}
 </section>
 <section id="series" class="panel hidden media-screen">
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
- <section id="seriesPlayerBox" class="media-player-box hidden"><video id="seriesPlayer" controls playsinline webkit-playsinline></video><h3 id="seriesPlayingTitle">Choisissez un épisode</h3><p id="seriesPlayStatus" class="muted">Lecteur Séries prêt.</p></section>
+ <section id="seriesPlayerBox" class="series-video-overlay hidden" aria-label="Lecteur de série">
+  <div class="series-video-dialog">
+   <div class="series-video-heading"><strong id="seriesPlayingTitle">Lecture de l'épisode</strong><button id="closeSeriesPlayer" class="secondary" type="button">✕ Fermer</button></div>
+   <video id="seriesPlayer" controls playsinline webkit-playsinline></video>
+   <p id="seriesPlayStatus" class="muted">Lecteur Séries prêt.</p>
+  </div>
+ </section>
+ <section id="seriesDetailOverlay" class="series-detail-overlay hidden" aria-label="Détails de la série">
+  <div class="series-detail-dialog">
+   <div class="series-detail-heading"><strong>DÉTAILS DE LA SÉRIE</strong><button id="closeSeriesDetails" class="secondary" type="button">✕ Fermer</button></div>
+   <div class="series-detail-body"><img id="seriesDetailPoster" class="series-detail-poster" alt="Affiche de la série"><div><h2 id="seriesDetailTitle"></h2><p id="seriesDetailSummary">Chargement du résumé...</p></div></div>
+   <div class="series-season-area"><label for="seriesSeasonSelect">Choisir une saison</label><select id="seriesSeasonSelect" disabled><option value="">Chargement des saisons...</option></select><div id="seriesEpisodes" class="series-episodes-grid">Chargement des épisodes...</div></div>
+  </div>
+ </section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="seriesCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUTES LES SÉRIES</div><div id="seriesList" class="poster-grid"></div></section></div>
  <div id="seriesEpisodes"></div>
@@ -788,22 +817,70 @@ function renderAll(){
  if(!picks.length){home.innerHTML='<p class="muted">Connectez une playlist pour afficher vos contenus ici.</p>'}
  else picks.slice(0,6).forEach(x=>home.appendChild(card(x,x.url?(channels.includes(x)?"TV":"Film"):"Série")));
 }
+let activeSeriesItem=null,activeSeriesSeasons={};
+function closeSeriesDetails(){
+ $("seriesDetailOverlay").classList.add("hidden");
+ activeSeriesItem=null;activeSeriesSeasons={};
+}
 async function openSeries(item){
  if(!credentials){message("La lecture des séries Xtream nécessite une connexion.");return}
- $("seriesEpisodes").textContent="Chargement des épisodes...";
+ activeSeriesItem=item;
+ const overlay=$("seriesDetailOverlay"),poster=$("seriesDetailPoster"),title=$("seriesDetailTitle"),summary=$("seriesDetailSummary"),select=$("seriesSeasonSelect"),root=$("seriesEpisodes");
+ overlay.classList.remove("hidden");
+ title.textContent=item.name||"Série";
+ poster.src=item.logo||"";
+ poster.onerror=()=>{poster.style.visibility="hidden"};
+ poster.style.visibility=poster.src?"visible":"hidden";
+ summary.textContent="Chargement du résumé...";
+ select.innerHTML='<option value="">Chargement des saisons...</option>';select.disabled=true;
+ root.textContent="Chargement des épisodes...";
  try{
   const info=await xtreamRequest("get_series_info",{series_id:item.id});
-  const episodes=Object.values(info.episodes||{}).flat();
-  const root=$("seriesEpisodes");root.innerHTML="<h4>"+escapeHtml(item.name)+" · Épisodes</h4>";
-  if(!episodes.length){root.textContent="Aucun épisode disponible.";return}
-  episodes.forEach((ep,index)=>{
-   const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
-   const b=document.createElement("button");b.className="secondary";b.style.display="block";b.style.width="100%";b.style.textAlign="left";b.style.margin="6px 0";
-   b.textContent=(ep.title||("Épisode "+(index+1)))+" · Saison "+(ep.season||"");
-   b.onclick=()=>{playMedia({name:item.name+" - "+(ep.title||"Épisode "+(index+1)),url:streamProxyEndpoint(ep.id,"series",ext)},"series")};root.appendChild(b);
+  if(activeSeriesItem!==item)return;
+  summary.textContent=info.info?.plot||info.info?.description||info.plot||"Aucun résumé disponible pour cette série.";
+  if(info.info?.cover||info.cover){poster.src=info.info?.cover||info.cover;poster.style.visibility="visible"}
+  const groups=info.episodes||{};
+  activeSeriesSeasons={};
+  Object.keys(groups).forEach(key=>{
+   const eps=Array.isArray(groups[key])?groups[key]:[];
+   const seasonKey=String(key);
+   activeSeriesSeasons[seasonKey]=eps;
   });
- }catch(e){$("seriesEpisodes").textContent="Impossible de charger les épisodes : "+e.message}
+  const seasons=Object.keys(activeSeriesSeasons).sort((a,b)=>Number(a)-Number(b));
+  if(!seasons.length){select.innerHTML='<option value="">Aucune saison disponible</option>';root.textContent="Aucun épisode disponible.";return}
+  select.innerHTML="";
+  seasons.forEach(season=>{
+   const option=document.createElement("option");option.value=season;option.textContent=/^0+$/.test(season)?"Épisodes spéciaux":"Saison "+season;select.appendChild(option);
+  });
+  select.disabled=false;
+  renderSeriesEpisodes(select.value);
+ }catch(e){
+  summary.textContent="Le résumé n'est pas disponible.";
+  select.innerHTML='<option value="">Erreur de chargement</option>';select.disabled=true;
+  root.textContent="Impossible de charger les épisodes : "+e.message;
+ }
 }
+function renderSeriesEpisodes(season){
+ const root=$("seriesEpisodes");root.innerHTML="";
+ const episodes=activeSeriesSeasons[String(season)]||[];
+ if(!episodes.length){root.textContent="Aucun épisode dans cette saison.";return}
+ episodes.forEach((ep,index)=>{
+  const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
+  const episodeName=ep.title||("Épisode "+(ep.episode_num||index+1));
+  const b=document.createElement("button");b.type="button";b.className="series-episode-button";
+  const strong=document.createElement("strong");strong.textContent=episodeName;b.appendChild(strong);
+  const small=document.createElement("small");small.textContent="Saison "+season+" · Épisode "+(ep.episode_num||index+1);b.appendChild(small);
+  b.onclick=()=>{
+   closeSeriesDetails();
+   playMedia({name:(activeSeriesItem?.name||"Série")+" - "+episodeName,url:streamProxyEndpoint(ep.id,"series",ext)},"series");
+  };
+  root.appendChild(b);
+ });
+}
+$("seriesSeasonSelect").addEventListener("change",e=>renderSeriesEpisodes(e.target.value));
+$("closeSeriesDetails").onclick=closeSeriesDetails;
+$("seriesDetailOverlay").addEventListener("click",e=>{if(e.target.id==="seriesDetailOverlay")closeSeriesDetails()});
+$("closeSeriesPlayer").onclick=()=>stopMediaPlayback("series");
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("movieBack10").onclick=()=>{const v=$("moviePlayer");if(Number.isFinite(v.duration))v.currentTime=Math.max(0,v.currentTime-10)};
 $("movieForward10").onclick=()=>{const v=$("moviePlayer");if(Number.isFinite(v.duration))v.currentTime=Math.min(v.duration,v.currentTime+10)};
