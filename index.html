@@ -234,6 +234,24 @@ main{max-width:1500px;padding:18px}
 .series-video-dialog video{display:block;width:100%;max-height:70vh;aspect-ratio:16/9;background:#000;border-radius:8px}
 @media(max-width:520px){.series-detail-overlay,.series-video-overlay{padding:5px}.series-detail-dialog,.series-video-dialog{padding:9px}.series-detail-body{grid-template-columns:95px 1fr;gap:10px}.series-detail-body h2{font-size:18px}.series-episodes-grid{grid-template-columns:1fr}}
 
+
+/* Fiches cinéma plein écran inspirées des références fournies */
+.cinema-detail-overlay{position:fixed;inset:0;z-index:9997;display:flex;overflow:auto;background:#06102b;color:#fff}
+.cinema-detail-overlay.hidden{display:none!important}.cinema-detail-backdrop{position:absolute;inset:0;overflow:hidden;background:#07152f}
+.cinema-detail-backdrop img{width:100%;height:100%;object-fit:cover;object-position:center 25%;opacity:.68;filter:saturate(.9)}
+.cinema-detail-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,10,27,.98),rgba(3,10,27,.82) 42%,rgba(3,10,27,.24) 100%),linear-gradient(0deg,#06102b,transparent 60%)}
+.cinema-detail-content{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between;width:100%;min-height:100%;padding:clamp(16px,4vw,52px)}
+.cinema-detail-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#d9e7ff;font-weight:bold;letter-spacing:2px}
+.cinema-detail-top button,.cinema-detail-actions button.secondary{background:#244c91;color:#fff;border:1px solid #6e9fe7}
+.cinema-detail-info{width:min(620px,100%);margin:auto 0 7vh}.cinema-detail-info h1{font-size:clamp(32px,5vw,58px);margin:0 0 14px;text-shadow:0 2px 12px #000}
+.cinema-meta{color:#e0e9ff;font-size:14px;font-weight:bold;margin-bottom:18px}
+.cinema-detail-info p{max-width:600px;color:#e4eaf6;font-size:clamp(14px,1.6vw,17px);line-height:1.55;text-shadow:0 1px 5px #000;white-space:pre-line}
+.cinema-detail-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:24px}.cinema-detail-actions button{padding:13px 18px;background:#e8edf6;color:#10234a}
+.cinema-detail-overlay .series-season-area{margin-top:20px;padding:14px;background:#081b43ef;border:1px solid #477ac7;border-radius:10px;max-width:680px}
+.cinema-detail-overlay .series-season-area label{color:#fff}.cinema-detail-overlay .series-season-area select{background:#0b2057;border-color:#477ac7}
+.cinema-detail-overlay .series-episodes-grid{max-height:34vh;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.series-video-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.series-video-controls button{background:#244c91;color:#fff;border:1px solid #6e9fe7}
+@media(max-width:600px){.cinema-detail-content{padding:14px}.cinema-detail-info{margin-top:auto;margin-bottom:5vh}.cinema-detail-backdrop img{object-position:60% center}.cinema-detail-shade{background:linear-gradient(90deg,rgba(3,10,27,.92),rgba(3,10,27,.4)),linear-gradient(0deg,#06102b,rgba(3,10,27,.18))}.cinema-detail-info h1{font-size:34px}.cinema-detail-info p{font-size:13px}.cinema-detail-actions button{padding:11px 13px;font-size:12px}.cinema-detail-overlay .series-episodes-grid{grid-template-columns:1fr;max-height:30vh}}
 </style>
 </head>
 <body>
@@ -301,6 +319,13 @@ main{max-width:1500px;padding:18px}
 
 <section id="movies" class="panel hidden media-screen">
  <div class="media-heading"><h2>FILMS</h2><input id="movieSearch" placeholder="Rechercher un film..."></div>
+ <section id="movieDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails du film">
+  <div class="cinema-detail-backdrop"><img id="movieDetailBackdrop" alt=""></div><div class="cinema-detail-shade"></div>
+  <div class="cinema-detail-content"><div class="cinema-detail-top"><span>SHINE PLAYER</span><button id="closeMovieDetails" class="secondary" type="button">✕ Fermer</button></div>
+   <div class="cinema-detail-info"><h1 id="movieDetailTitle">Film</h1><div id="movieDetailMeta" class="cinema-meta">Film</div><p id="movieDetailSummary">Chargement du résumé...</p>
+    <div class="cinema-detail-actions"><button id="playSelectedMovie" type="button">▶ Lire le film</button><button id="movieDetailFavorite" class="secondary" type="button">☆ Favoris</button></div>
+   </div></div>
+ </section>
  <section id="moviePlayerOverlay" class="movie-player-overlay hidden" aria-label="Lecteur de film">
   <div class="movie-player-dialog">
    <div class="movie-player-heading"><strong id="moviePlayingTitle">Lecture du film</strong><button id="closeMoviePlayer" class="secondary" type="button">✕</button></div>
@@ -318,15 +343,17 @@ main{max-width:1500px;padding:18px}
   <div class="series-video-dialog">
    <div class="series-video-heading"><strong id="seriesPlayingTitle">Lecture de l'épisode</strong><button id="closeSeriesPlayer" class="secondary" type="button">✕ Fermer</button></div>
    <video id="seriesPlayer" controls playsinline webkit-playsinline></video>
+   <div class="series-video-controls"><button id="seriesBack10" type="button">↶ 10 s</button><button id="seriesTogglePlay" type="button">▶ Lecture</button><button id="seriesForward10" type="button">10 s ↷</button><button id="seriesFullscreen" type="button">⛶ Plein écran</button></div>
    <p id="seriesPlayStatus" class="muted">Lecteur Séries prêt.</p>
   </div>
  </section>
- <section id="seriesDetailOverlay" class="series-detail-overlay hidden" aria-label="Détails de la série">
-  <div class="series-detail-dialog">
-   <div class="series-detail-heading"><strong>DÉTAILS DE LA SÉRIE</strong><button id="closeSeriesDetails" class="secondary" type="button">✕ Fermer</button></div>
-   <div class="series-detail-body"><img id="seriesDetailPoster" class="series-detail-poster" alt="Affiche de la série"><div><h2 id="seriesDetailTitle"></h2><p id="seriesDetailSummary">Chargement du résumé...</p></div></div>
-   <div class="series-season-area"><label for="seriesSeasonSelect">Choisir une saison</label><select id="seriesSeasonSelect" disabled><option value="">Chargement des saisons...</option></select><div id="seriesEpisodes" class="series-episodes-grid">Chargement des épisodes...</div></div>
-  </div>
+ <section id="seriesDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails de la série">
+  <div class="cinema-detail-backdrop"><img id="seriesDetailPoster" alt="Affiche de la série"></div><div class="cinema-detail-shade"></div>
+  <div class="cinema-detail-content"><div class="cinema-detail-top"><span>SHINE PLAYER · SÉRIES</span><button id="closeSeriesDetails" class="secondary" type="button">✕ Fermer</button></div>
+   <div class="cinema-detail-info"><h1 id="seriesDetailTitle">Série</h1><div id="seriesDetailMeta" class="cinema-meta">Série</div><p id="seriesDetailSummary">Chargement du résumé...</p>
+    <div class="cinema-detail-actions"><button id="seriesPlayFirst" type="button">▶ Regarder</button><button id="seriesShowEpisodes" class="secondary" type="button">☷ Épisodes</button><button id="seriesDetailFavorite" class="secondary" type="button">☆ Favoris</button></div>
+    <div id="seriesSeasonArea" class="series-season-area hidden"><label for="seriesSeasonSelect">Choisir une saison</label><select id="seriesSeasonSelect" disabled><option value="">Chargement des saisons...</option></select><div id="seriesEpisodes" class="series-episodes-grid">Chargement des épisodes...</div></div>
+   </div></div>
  </section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="seriesCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUTES LES SÉRIES</div><div id="seriesList" class="poster-grid"></div></section></div>
@@ -517,7 +544,7 @@ function stopAllPlayback(){
 function page(name,addHistory=true){
  if(name==="plus")name="settings";
  if(name!=="live")stopLivePlayback();
- if(name!=="movies")stopMediaPlayback("movie");
+ if(name!=="movies"){stopMediaPlayback("movie");closeMovieDetails()}
  if(name!=="series"){stopMediaPlayback("series");const details=$("seriesDetailOverlay");if(details)details.classList.add("hidden");}
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
@@ -677,7 +704,7 @@ $("connectXtream").onclick=async()=>{
   const vodResult=await fetchCatalog("get_vod_streams",vodCats,"Films");
   movies=vodResult.items.map(x=>{
    const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";
-   return {name:x.name||"Film",url:streamProxyEndpoint(x.stream_id,"movie",ext),group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""};
+   return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""};
   });
   save("movies",movies);renderAll();
   $("xtreamStatus").textContent="Films prêts : "+movies.length+". Chargement des séries…";
@@ -795,7 +822,7 @@ function card(item,type){
  }else wrap.appendChild(makePosterPlaceholder(type));
  const title=document.createElement("div");title.className="poster-name";title.textContent=item.name||"Contenu";wrap.appendChild(title);
  const b=document.createElement("button");b.className="secondary";b.textContent=(type==="TV"||item.url)?"Regarder":"Ouvrir";
- b.onclick=()=>{if(type==="TV"){play(item);page("live")}else if(type==="Film"){playMedia(item,"movie")}else if(item.id)openSeries(item)};
+ b.onclick=()=>{if(type==="TV"){play(item);page("live")}else if(type==="Film"){openMovieDetails(item)}else if(item.id)openSeries(item)};
  wrap.appendChild(b);
  const fav=document.createElement("button");fav.className="secondary";fav.textContent=isFavorite(item)?"★":"☆";fav.setAttribute("aria-label","Favoris");fav.onclick=()=>toggleFavorite(item);wrap.appendChild(fav);
  return wrap;
@@ -867,7 +894,36 @@ function renderAll(){
  if(!picks.length){home.innerHTML='<p class="muted">Connectez une playlist pour afficher vos contenus ici.</p>'}
  else picks.slice(0,6).forEach(x=>home.appendChild(card(x,x.url?(channels.includes(x)?"TV":"Film"):"Série")));
 }
-let activeSeriesItem=null,activeSeriesSeasons={};
+let activeMovieItem=null,activeSeriesItem=null,activeSeriesSeasons={};
+function closeMovieDetails(){$("movieDetailOverlay").classList.add("hidden");activeMovieItem=null}
+async function openMovieDetails(item){
+ activeMovieItem=item;$("movieDetailOverlay").classList.remove("hidden");
+ $("movieDetailTitle").textContent=item.name||"Film";$("movieDetailMeta").textContent="Film · "+(item.group||"Catalogue");
+ $("movieDetailSummary").textContent="Chargement du résumé...";
+ $("movieDetailBackdrop").src=item.logo||"";
+ try{
+  if(credentials&&item.id){
+   const info=await xtreamRequest("get_vod_info",{vod_id:item.id});if(activeMovieItem!==item)return;
+   const d=info.info||info.movie_data||info;
+   $("movieDetailSummary").textContent=d.plot||d.description||info.plot||"Aucun résumé disponible pour ce film.";
+   const cover=d.movie_image||d.cover_big||d.cover||item.logo||"";if(cover)$("movieDetailBackdrop").src=cover;
+   $("movieDetailMeta").textContent="Film · "+(d.genre||d.genres||item.group||"Film")+(d.year||d.releasedate?" · "+(d.year||d.releasedate):"")+(d.rating?" · ★ "+d.rating:"");
+  }else $("movieDetailSummary").textContent="Résumé non disponible pour cette playlist.";
+ }catch(e){$("movieDetailSummary").textContent="Le résumé n'est pas disponible auprès du fournisseur."}
+}
+$("closeMovieDetails").onclick=closeMovieDetails;
+$("movieDetailOverlay").addEventListener("click",e=>{if(e.target.id==="movieDetailOverlay")closeMovieDetails()});
+$("playSelectedMovie").onclick=()=>{if(activeMovieItem){const item=activeMovieItem;closeMovieDetails();playMedia(item,"movie")}};
+$("movieDetailFavorite").onclick=()=>{if(activeMovieItem)toggleFavorite(activeMovieItem)};
+$("seriesShowEpisodes").onclick=()=>{$("seriesSeasonArea").classList.toggle("hidden")};
+$("seriesDetailFavorite").onclick=()=>{if(activeSeriesItem)toggleFavorite(activeSeriesItem)};
+$("seriesPlayFirst").onclick=()=>{
+ const season=Object.keys(activeSeriesSeasons).sort((a,b)=>Number(a)-Number(b))[0],ep=(activeSeriesSeasons[season]||[])[0];
+ if(!ep){$("seriesSeasonArea").classList.remove("hidden");return}
+ const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
+ const name=(activeSeriesItem?.name||"Série")+" - "+(ep.title||"Épisode "+(ep.episode_num||1));
+ closeSeriesDetails();playMedia({name,url:streamProxyEndpoint(ep.id,"series",ext)},"series");
+ };
 function closeSeriesDetails(){
  $("seriesDetailOverlay").classList.add("hidden");
  activeSeriesItem=null;activeSeriesSeasons={};
@@ -888,7 +944,8 @@ async function openSeries(item){
   const info=await xtreamRequest("get_series_info",{series_id:item.id});
   if(activeSeriesItem!==item)return;
   summary.textContent=info.info?.plot||info.info?.description||info.plot||"Aucun résumé disponible pour cette série.";
-  if(info.info?.cover||info.cover){poster.src=info.info?.cover||info.cover;poster.style.visibility="visible"}
+  const cover=info.info?.backdrop_path||info.info?.cover_big||info.info?.cover||info.cover||item.logo||"";if(cover)poster.src=cover;
+  const genre=info.info?.genre||item.group||"Série",rating=info.info?.rating?(" · ★ "+info.info.rating):"";$("seriesDetailMeta").textContent="Série · "+genre+rating;
   const groups=info.episodes||{};
   activeSeriesSeasons={};
   Object.keys(groups).forEach(key=>{
@@ -932,6 +989,12 @@ $("seriesSeasonSelect").addEventListener("change",e=>renderSeriesEpisodes(e.targ
 $("closeSeriesDetails").onclick=closeSeriesDetails;
 $("seriesDetailOverlay").addEventListener("click",e=>{if(e.target.id==="seriesDetailOverlay")closeSeriesDetails()});
 $("closeSeriesPlayer").onclick=()=>stopMediaPlayback("series");
+$("seriesBack10").onclick=()=>{const v=$("seriesPlayer");if(Number.isFinite(v.duration))v.currentTime=Math.max(0,v.currentTime-10)};
+$("seriesForward10").onclick=()=>{const v=$("seriesPlayer");if(Number.isFinite(v.duration))v.currentTime=Math.min(v.duration,v.currentTime+10)};
+$("seriesTogglePlay").onclick=()=>{const v=$("seriesPlayer");if(v.paused)v.play().catch(()=>{});else v.pause()};
+$("seriesPlayer").addEventListener("play",()=>{$("seriesTogglePlay").textContent="Ⅱ Pause"});
+$("seriesPlayer").addEventListener("pause",()=>{$("seriesTogglePlay").textContent="▶ Lecture"});
+$("seriesFullscreen").onclick=async()=>{const v=$("seriesPlayer");try{if(document.fullscreenElement)await document.exitFullscreen();else if(v.requestFullscreen)await v.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}catch(e){if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("movieBack10").onclick=()=>{const v=$("moviePlayer");if(Number.isFinite(v.duration))v.currentTime=Math.max(0,v.currentTime-10)};
 $("movieForward10").onclick=()=>{const v=$("moviePlayer");if(Number.isFinite(v.duration))v.currentTime=Math.min(v.duration,v.currentTime+10)};
