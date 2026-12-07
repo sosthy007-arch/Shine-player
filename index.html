@@ -687,16 +687,31 @@ $("connectXtream").onclick=async()=>{
   const vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats),liveCategoryNames=new Map(liveCats.map(x=>[String(x.category_id),x.category_name||"TV"]));
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");allMovieCategories=vodCats.map(x=>x.category_name||"Autres");allSeriesCategories=seriesCats.map(x=>x.category_name||"Autres");
   save("live_categories",allLiveCategories);save("movie_categories",allMovieCategories);save("series_categories",allSeriesCategories);renderAll();
-  const livePromise=fetchCatalog("get_live_streams",liveCats,"TV","Live").then(result=>{channels=result.items.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:liveCategoryNames.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||""}));save("channels",channels);save("xtream",{server,credentials});renderAll();setHomeProgress("Live","Terminé",channels.length+" chaînes");return result;});
-  const moviePromise=fetchCatalog("get_vod_streams",vodCats,"Films","Movie").then(result=>{movies=result.items.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""};});save("movies",movies);renderAll();setHomeProgress("Movie","Terminé",movies.length+" films");return result;});
-  const seriesPromise=fetchCatalog("get_series",seriesCats,"Séries","Series").then(result=>{series=result.items.map(x=>({name:x.name||"Série",id:x.series_id,group:seriesCategoryNames.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||""}));save("series",series);renderAll();setHomeProgress("Series","Terminé",series.length+" séries");return result;});
+  // Chaque catalogue possède son propre cycle : aucun n'attend la fin des deux autres.
   $("xtream").classList.add("hidden");
-  const [liveResult,vodResult,seriesResult]=await Promise.all([livePromise,moviePromise,seriesPromise]);
-  window.shineCatalogFailures=[...liveResult.failures.map(x=>"TV · "+x),...vodResult.failures.map(x=>"Films · "+x),...seriesResult.failures.map(x=>"Séries · "+x)];
-  $("catalogStatus").textContent=window.shineCatalogFailures.length?"Certaines catégories ont échoué : "+window.shineCatalogFailures.slice(0,3).join(" | "):"Tous les catalogues sont chargés.";
-  const failedCount=liveResult.failures.length+vodResult.failures.length+seriesResult.failures.length;
-  $("xtreamStatus").textContent="Chargement terminé : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries.";
-  message("Catalogue chargé : "+channels.length+" chaînes, "+movies.length+" films et "+series.length+" séries."+(failedCount?" · "+failedCount+" catégories non chargées.":""));
+  const runLive=async()=>{try{
+   const result=await fetchCatalog("get_live_streams",liveCats,"TV","Live");
+   channels=result.items.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:liveCategoryNames.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||""}));
+   save("channels",channels);save("xtream",{server,credentials});renderAll();
+   setHomeProgress("Live",result.failures.length?"Terminé avec erreurs":"Terminé",channels.length+" chaînes");
+   window.shineLiveFailures=result.failures;
+  }catch(error){setHomeProgress("Live","Erreur de chargement",error.message);}};
+  const runMovies=async()=>{try{
+   const result=await fetchCatalog("get_vod_streams",vodCats,"Films","Movie");
+   movies=result.items.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""};});
+   save("movies",movies);renderAll();setHomeProgress("Movie",result.failures.length?"Terminé avec erreurs":"Terminé",movies.length+" films");
+   window.shineMovieFailures=result.failures;
+  }catch(error){setHomeProgress("Movie","Erreur de chargement",error.message);}};
+  const runSeries=async()=>{try{
+   const result=await fetchCatalog("get_series",seriesCats,"Séries","Series");
+   series=result.items.map(x=>({name:x.name||"Série",id:x.series_id,group:seriesCategoryNames.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||""}));
+   save("series",series);renderAll();setHomeProgress("Series",result.failures.length?"Terminé avec erreurs":"Terminé",series.length+" séries");
+   window.shineSeriesFailures=result.failures;
+  }catch(error){setHomeProgress("Series","Erreur de chargement",error.message);}};
+  // Démarrage séparé : chaque bloc met à jour sa colonne dès qu'il est prêt.
+  runLive();runMovies();runSeries();
+  $("xtreamStatus").textContent="Les trois chargements sont lancés indépendamment.";
+  $("connectXtream").disabled=false;
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
  finally{$("connectXtream").disabled=false}
 };
