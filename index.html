@@ -268,6 +268,16 @@ main{max-width:1500px;padding:18px}
 @media(max-width:600px){.series-season-layout{grid-template-columns:88px minmax(0,1fr);gap:8px}.series-season-list{padding-right:7px}.series-season-buttons button{font-size:11px;padding:8px 5px}.series-episode-panel .series-episodes-grid{max-height:28vh}}
 .series-video-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.series-video-controls button{background:#244c91;color:#fff;border:1px solid #6e9fe7}
 @media(max-width:600px){.cinema-detail-content{padding:14px}.cinema-detail-info{margin-top:auto;margin-bottom:5vh}.cinema-detail-backdrop img{object-position:60% center}.cinema-detail-shade{background:linear-gradient(90deg,rgba(3,10,27,.92),rgba(3,10,27,.4)),linear-gradient(0deg,#06102b,rgba(3,10,27,.18))}.cinema-detail-info h1{font-size:34px}.cinema-detail-info p{font-size:13px}.cinema-detail-actions button{padding:11px 13px;font-size:12px}.cinema-detail-overlay .series-episodes-grid{grid-template-columns:1fr;max-height:30vh}}
+
+/* Correction affiches Films/Séries : suppression du bandeau bas et défilement vertical naturel */
+.media-content-column{display:block!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
+.media-content-column .poster-grid{display:grid;flex:none!important;min-height:max-content!important;height:auto!important;max-height:none!important;overflow:visible!important;align-content:start}
+.media-content-column>.media-count-footer{display:none!important}
+@media(max-width:800px){
+ .media-category-column,.media-content-column{height:68vh;max-height:68vh}
+ .media-content-column .poster-grid{height:auto!important;min-height:max-content!important;overflow:visible!important}
+}
+
 </style>
 </head>
 <body>
