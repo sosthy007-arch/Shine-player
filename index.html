@@ -629,7 +629,11 @@ document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>page(b.dataset.go));
 // Affiche l’anneau sur l’icône choisie pendant l’ouverture de sa rubrique.
 document.querySelectorAll('.dash-tile[data-go="live"],.dash-tile[data-go="movies"],.dash-tile[data-go="series"]').forEach(tile=>{
- tile.onclick=()=>page(tile.dataset.go);
+ tile.onclick=()=>{
+  tile.classList.add("is-loading");
+  window.setTimeout(()=>page(tile.dataset.go),220);
+  window.setTimeout(()=>{if(tile.dataset.catalogLoading!=="true")tile.classList.remove("is-loading")},650);
+ };
 });
 $("settingsQuick").onclick=()=>page("settings");
 $("settingsLive").onclick=()=>page("settings");
@@ -724,7 +728,7 @@ $("connectXtream").onclick=async()=>{
   ]);
   $("homeCatalogLoading").classList.remove("hidden");page("home");
   const homeTileByKey={Live:"live",Movie:"movies",Series:"series"};
-  const setHomeTileLoading=(key,loading)=>{const tile=document.querySelector('.dash-tile[data-go="'+homeTileByKey[key]+'"]');if(tile)tile.classList.toggle("is-loading",loading);};
+  const setHomeTileLoading=(key,loading)=>{const tile=document.querySelector('.dash-tile[data-go="'+homeTileByKey[key]+'"]');if(tile){tile.dataset.catalogLoading=loading?"true":"false";tile.classList.toggle("is-loading",loading);}};
   ["Live","Movie","Series"].forEach(key=>setHomeTileLoading(key,true));
   const setHomeProgress=(key,status,count)=>{$("home"+key+"Status").textContent=status;$("home"+key+"Count").textContent=count;};
   const fetchCatalog=async(action,categories,label,key)=>{
