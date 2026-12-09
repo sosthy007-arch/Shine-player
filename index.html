@@ -279,6 +279,14 @@ main{max-width:1500px;padding:18px}
 }
 
 </style>
+/* Indicateurs de chargement indépendants des trois rubriques */
+.catalog-loading{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(4,13,38,.82);color:#fff;font-weight:700;letter-spacing:.5px;backdrop-filter:blur(2px)}
+.catalog-loading.hidden{display:none!important}
+.catalog-loading-ring{width:46px;height:46px;border:4px solid rgba(255,255,255,.22);border-top-color:#f4c02f;border-right-color:#4c8de6;border-radius:50%;animation:shineCatalogSpin .75s linear infinite}
+@keyframes shineCatalogSpin{to{transform:rotate(360deg)}}
+#live,#movies,#series{position:relative}
+@media(prefers-reduced-motion:reduce){.catalog-loading-ring{animation-duration:1.8s}}
+
 </head>
 <body>
 <header>
@@ -340,6 +348,7 @@ main{max-width:1500px;padding:18px}
 </section>
 
 <section id="live" class="panel hidden live-screen">
+  <div id="liveLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement de la TV…</span></div>
  <div class="live-heading"><h2>LIVE TV</h2><div class="live-top-actions"><button class="secondary" id="retryCatalogs" type="button">↻</button><button class="secondary" id="fullscreenPlayer" type="button">⛶</button><button class="secondary" id="settingsLive" type="button">⚙</button></div></div>
  <div class="live-three-columns">
   <aside class="live-category-column"><div class="live-list-title">CATÉGORIES</div><div id="liveCategories" class="live-category-list"></div></aside>
@@ -349,6 +358,7 @@ main{max-width:1500px;padding:18px}
 </section>
 
 <section id="movies" class="panel hidden media-screen">
+  <div id="moviesLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement des films…</span></div>
  <div class="media-heading"><h2>FILMS</h2><input id="movieSearch" placeholder="Rechercher un film..."></div>
  <section id="movieDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails du film">
   <div class="cinema-detail-backdrop"><img id="movieDetailBackdrop" alt=""></div><div class="cinema-detail-shade"></div>
@@ -369,6 +379,7 @@ main{max-width:1500px;padding:18px}
  <section class="media-content-column"><div class="media-list-title">TOUS LES FILMS</div><div id="movieList" class="poster-grid"></div><div class="media-count-footer">TOTAL : <strong id="movieColumnCount">0 film</strong></div></section></div>
 </section>
 <section id="series" class="panel hidden media-screen">
+  <div id="seriesLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement des séries…</span></div>
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
  <section id="seriesPlayerBox" class="series-video-overlay hidden" aria-label="Lecteur de série">
   <div class="series-video-dialog">
@@ -579,6 +590,14 @@ function page(name,addHistory=true){
  if(name!=="series"){stopMediaPlayback("series");const details=$("seriesDetailOverlay");if(details)details.classList.add("hidden");}
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
+ if(["live","movies","series"].includes(name)){
+  const loadingId=name==="live"?"liveLoading":name==="movies"?"moviesLoading":"seriesLoading";
+  const indicator=$(loadingId);
+  if(indicator){
+   indicator.classList.remove("hidden");
+   requestAnimationFrame(()=>setTimeout(()=>indicator.classList.add("hidden"),550));
+  }
+ }
  renderAll(name);
  if(addHistory&&history.state?.shinePage!==name)history.pushState({shinePage:name},"","#"+name);
 }
