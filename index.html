@@ -598,7 +598,11 @@ function stopMediaPlayback(kind){
   const overlay=$("moviePlayerOverlay");if(overlay)overlay.classList.add("hidden");
   $("moviePlayStatus").textContent="Lecteur arrêté.";
  }else{
-  const box=$("seriesPlayerBox");if(box)box.classList.add("hidden");
+  const box=$("seriesPlayerBox"),dialog=$("seriesPlayerDialog");
+  if(seriesControlsTimer){clearTimeout(seriesControlsTimer);seriesControlsTimer=null;}
+  if(document.fullscreenElement===dialog&&document.exitFullscreen){document.exitFullscreen().catch(()=>{});}
+  if(dialog)dialog.classList.remove("cinema-mode","controls-hidden");
+  if(box)box.classList.add("hidden");
   $("seriesPlayStatus").textContent="Lecteur arrêté.";
  }
 }
