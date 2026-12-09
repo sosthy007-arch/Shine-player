@@ -131,6 +131,8 @@ main{max-width:1500px;padding:18px}
 .dash-tile .tile-symbol{font-size:clamp(30px,4vw,48px);line-height:1}
 .dash-tile strong{font-size:clamp(15px,2vw,22px);letter-spacing:1px}
 .dash-tile small{font-size:12px;letter-spacing:1px;color:#ffffffd9}
+.dash-tile .tile-count{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:24px;padding:3px 10px;border-radius:20px;background:#07142d55;border:1px solid #ffffff55;color:#fff;font-size:14px;font-weight:800;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.tile-live .tile-count{font-size:18px;min-height:30px;padding:4px 14px}
 .tile-live{grid-column:1;grid-row:1/3;background:linear-gradient(160deg,#00d69a,#138dd1 48%,#5428ef)}
 .tile-live .tile-symbol{font-size:68px}
 .tile-live strong{font-size:clamp(22px,3vw,34px)}
@@ -191,7 +193,7 @@ main{max-width:1500px;padding:18px}
 }
 
 
-.home-catalog-loading{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px auto 4px;max-width:1050px}
+.home-catalog-loading{display:none!important;grid-template-columns:grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px auto 4px;max-width:1050px}
 .home-catalog-card{min-width:0;display:flex;flex-direction:column;gap:7px;padding:12px;background:#0b2057;border:1px solid #31569f;border-radius:9px;text-align:center}
 .home-catalog-card strong{font-size:12px;color:#dbe7ff;letter-spacing:.6px}.home-catalog-card span{font-size:11px;color:#b8c8ed;min-height:28px}.home-catalog-card b{font-size:15px;color:#fff}
 .media-content-column{display:flex;flex-direction:column;overflow:hidden}.media-content-column .poster-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;align-content:start}
@@ -313,17 +315,15 @@ main{max-width:1500px;padding:18px}
   </div>
  </div>
  <div class="dashboard-tiles">
-  <button class="dash-tile tile-live" data-go="live"><span class="tile-symbol">▣</span><strong>LIVE TV</strong><small>TV EN DIRECT</small></button>
-  <button class="dash-tile tile-movies" data-go="movies"><span class="tile-symbol">▶</span><strong>MOVIES</strong><small>FILMS</small></button>
-  <button class="dash-tile tile-series" data-go="series"><span class="tile-symbol">▤</span><strong>SERIES</strong><small>SÉRIES</small></button>
+  <button class="dash-tile tile-live" data-go="live"><span class="tile-symbol">▣</span><strong>LIVE TV</strong><small>TV EN DIRECT</small><span class="tile-count" id="homeLiveCount">0 chaîne</span></button>
+  <button class="dash-tile tile-movies" data-go="movies"><span class="tile-symbol">▶</span><strong>MOVIES</strong><small>FILMS</small><span class="tile-count" id="homeMovieCount">0 film</span></button>
+  <button class="dash-tile tile-series" data-go="series"><span class="tile-symbol">▤</span><strong>SERIES</strong><small>SÉRIES</small><span class="tile-count" id="homeSeriesCount">0 série</span></button>
   <button class="dash-tile tile-catchup" data-go="favorites"><span class="tile-symbol">◷</span><strong>CATCH UP</strong><small>FAVORIS</small></button>
   <button class="dash-tile tile-playlist" id="openPlaylistTile"><span class="tile-symbol">▤</span><strong>PLAYLIST</strong><small>CONNEXION</small></button>
   <button class="dash-tile tile-settings" data-go="settings"><span class="tile-symbol">⚙</span><strong>SETTINGS</strong><small>PARAMÈTRES</small></button>
  </div>
- <div id="homeCatalogLoading" class="home-catalog-loading hidden">
-  <div class="home-catalog-card"><strong>TV EN DIRECT</strong><span id="homeLiveStatus">En attente…</span><b id="homeLiveCount">0 chaîne</b></div>
-  <div class="home-catalog-card"><strong>FILMS</strong><span id="homeMovieStatus">En attente…</span><b id="homeMovieCount">0 film</b></div>
-  <div class="home-catalog-card"><strong>SÉRIES</strong><span id="homeSeriesStatus">En attente…</span><b id="homeSeriesCount">0 série</b></div>
+ <div id="homeCatalogLoading" class="home-catalog-loading hidden" aria-hidden="true">
+  <span id="homeLiveStatus">En attente…</span><span id="homeMovieStatus">En attente…</span><span id="homeSeriesStatus">En attente…</span>
  </div>
  <div class="dashboard-bottom">
   <div class="device home-device"><span class="muted">Device ID :</span> <strong id="deviceId">Chargement...</strong><button class="secondary" id="copyDevice">Copier</button><div class="muted" id="deviceStatus"></div></div>
