@@ -285,6 +285,13 @@ main{max-width:1500px;padding:18px}
 @keyframes shineCatalogSpin{to{transform:rotate(360deg)}}
 #live,#movies,#series{position:relative}
 @media(prefers-reduced-motion:reduce){.catalog-loading-ring{animation-duration:1.8s}}
+
+/* Anneau animé directement sur les raccourcis de l'accueil */
+.dash-tile{position:relative}
+.dash-tile.is-loading .tile-symbol{visibility:hidden}
+.dash-tile.is-loading::after{content:"";position:absolute;width:34px;height:34px;border:4px solid #ffffff55;border-top-color:#fff;border-right-color:#fff;border-radius:50%;animation:shineTileSpin .75s linear infinite}
+.tile-live.is-loading::after{width:42px;height:42px;border-width:5px}
+@keyframes shineTileSpin{to{transform:rotate(360deg)}}
 </style>
 
 </head>
@@ -614,6 +621,15 @@ window.addEventListener("popstate",event=>{
 window.addEventListener("pagehide",stopAllPlayback);
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>page(b.dataset.go));
+// Affiche l’anneau sur l’icône choisie pendant l’ouverture de sa rubrique.
+document.querySelectorAll('.dash-tile[data-go="live"],.dash-tile[data-go="movies"],.dash-tile[data-go="series"]').forEach(tile=>{
+ tile.onclick=()=>{
+  const destination=tile.dataset.go;
+  tile.classList.add("is-loading");
+  page(destination);
+  window.setTimeout(()=>tile.classList.remove("is-loading"),1100);
+ };
+});
 $("settingsQuick").onclick=()=>page("settings");
 $("settingsLive").onclick=()=>page("settings");
 $("openPlaylistTile").onclick=()=>openConnection();
