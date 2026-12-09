@@ -579,7 +579,7 @@ function page(name,addHistory=true){
  if(name!=="series"){stopMediaPlayback("series");const details=$("seriesDetailOverlay");if(details)details.classList.add("hidden");}
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
- if(name==="live"||name==="movies"||name==="series")renderAll();
+ renderAll(name);
  if(addHistory&&history.state?.shinePage!==name)history.pushState({shinePage:name},"","#"+name);
 }
 history.replaceState({shinePage:location.hash.slice(1)||"home"},"",location.hash||"#home");
@@ -874,7 +874,8 @@ function renderMediaCategories(target,items,categoryNames,active,setActive){
   root.appendChild(b);
  });
 }
-function renderAll(){
+function renderAll(scope){
+ // Les compteurs restent synchronisés, mais seules les listes de la page visible sont reconstruites.
  if($("liveCount"))$("liveCount").textContent=channels.length;
  if($("movieCount"))$("movieCount").textContent=movies.length;
  if($("seriesCount"))$("seriesCount").textContent=series.length;
@@ -884,21 +885,28 @@ function renderAll(){
  if($("homeLiveCount"))$("homeLiveCount").textContent=channels.length+" chaîne"+(channels.length>1?"s":"");
  if($("homeMovieCount"))$("homeMovieCount").textContent=movies.length+" film"+(movies.length>1?"s":"");
  if($("homeSeriesCount"))$("homeSeriesCount").textContent=series.length+" série"+(series.length>1?"s":"");
- const q=$("liveSearch").value.toLocaleLowerCase("fr");
- const live=channels.filter(x=>(normalizeCategory(activeCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(q));
- const movieQuery=$("movieSearch").value.toLocaleLowerCase("fr"),seriesQuery=$("seriesSearch").value.toLocaleLowerCase("fr");
- const visibleMovies=movies.filter(x=>(normalizeCategory(activeMovieCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeMovieCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(movieQuery));
- const visibleSeries=series.filter(x=>(normalizeCategory(activeSeriesCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeSeriesCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(seriesQuery));
- renderList("liveList",live,"TV");
- renderList("movieList",visibleMovies,"Film");
- renderList("seriesList",visibleSeries,"Série");
- renderMediaCategories("movieCategories",movies,allMovieCategories,activeMovieCategory,value=>activeMovieCategory=value);
- renderMediaCategories("seriesCategories",series,allSeriesCategories,activeSeriesCategory,value=>activeSeriesCategory=value);
- renderCategories();
- const home=$("homeContent");home.innerHTML="";
- const picks=[...channels.slice(0,4),...movies.slice(0,2),...series.slice(0,2)];
- if(!picks.length){home.innerHTML='<p class="muted">Connectez une playlist pour afficher vos contenus ici.</p>'}
- else picks.slice(0,6).forEach(x=>home.appendChild(card(x,x.url?(channels.includes(x)?"TV":"Film"):"Série")));
+ const active=scope||pages.find(name=>!$(name).classList.contains("hidden"))||"home";
+ if(active==="live"){
+  const q=$("liveSearch").value.toLocaleLowerCase("fr");
+  const live=channels.filter(x=>(normalizeCategory(activeCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(q));
+  renderList("liveList",live,"TV");
+  renderCategories();
+ }else if(active==="movies"){
+  const query=$("movieSearch").value.toLocaleLowerCase("fr");
+  const visible=movies.filter(x=>(normalizeCategory(activeMovieCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeMovieCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(query));
+  renderList("movieList",visible,"Film");
+  renderMediaCategories("movieCategories",movies,allMovieCategories,activeMovieCategory,value=>activeMovieCategory=value);
+ }else if(active==="series"){
+  const query=$("seriesSearch").value.toLocaleLowerCase("fr");
+  const visible=series.filter(x=>(normalizeCategory(activeSeriesCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeSeriesCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(query));
+  renderList("seriesList",visible,"Série");
+  renderMediaCategories("seriesCategories",series,allSeriesCategories,activeSeriesCategory,value=>activeSeriesCategory=value);
+ }else if(active==="home"){
+  const home=$("homeContent");home.innerHTML="";
+  const picks=[...channels.slice(0,4),...movies.slice(0,2),...series.slice(0,2)];
+  if(!picks.length){home.innerHTML='<p class="muted">Connectez une playlist pour afficher vos contenus ici.</p>'}
+  else picks.slice(0,6).forEach(x=>home.appendChild(card(x,x.url?(channels.includes(x)?"TV":"Film"):"Série")));
+ }
 }
 let activeMovieItem=null,activeSeriesItem=null,activeSeriesSeasons={};
 function closeMovieDetails(){$("movieDetailOverlay").classList.add("hidden");activeMovieItem=null}
