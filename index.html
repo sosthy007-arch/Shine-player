@@ -595,7 +595,11 @@ function page(name,addHistory=true){
   const indicator=$(loadingId);
   if(indicator){
    indicator.classList.remove("hidden");
-   requestAnimationFrame(()=>setTimeout(()=>indicator.classList.add("hidden"),550));
+   indicator.style.display="flex";
+   requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+    indicator.classList.add("hidden");
+    indicator.style.removeProperty("display");
+   },1200)));
   }
  }
  renderAll(name);
