@@ -632,6 +632,8 @@ function stopMediaPlayback(kind){
   try{v.srcObject=null}catch(e){}
   try{v.load()}catch(e){}
  }
+ const activeDialog=$(kind==="movie"?"moviePlayerDialog":"seriesPlayerDialog");
+ if(document.fullscreenElement===activeDialog&&document.exitFullscreen){document.exitFullscreen().catch(()=>{});}
  if(kind==="movie"){
   const overlay=$("moviePlayerOverlay");if(overlay)overlay.classList.add("hidden");
   $("moviePlayStatus").textContent="Lecteur arrêté.";
