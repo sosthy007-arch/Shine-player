@@ -778,9 +778,10 @@ $("connectXtream").onclick=async()=>{
    if(!Array.isArray(data))throw Error("Catégories IPTV invalides ("+action+").");
    return data;
   };
-  const [liveCats,vodCats,seriesCats]=await Promise.all([
-   safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")
-  ]);
+  // Charger les listes de catégories l'une après l'autre pour éviter de saturer le serveur.
+  const liveCats=await safeCategories("get_live_categories");
+  const vodCats=await safeCategories("get_vod_categories");
+  const seriesCats=await safeCategories("get_series_categories");
   $("homeCatalogLoading").classList.remove("hidden");page("home");
   const homeTileByKey={Live:"live",Movie:"movies",Series:"series"};
   const setHomeTileLoading=(key,loading)=>{const tile=document.querySelector('.dash-tile[data-go="'+homeTileByKey[key]+'"]');if(tile){tile.dataset.catalogLoading=loading?"true":"false";tile.classList.toggle("is-loading",loading);}};
@@ -820,9 +821,15 @@ $("connectXtream").onclick=async()=>{
    save("series",series);renderAll();setHomeProgress("Series",result.failures.length?"Terminé avec erreurs":"Terminé",series.length+" séries");
    window.shineSeriesFailures=result.failures;
   }catch(error){setHomeProgress("Series","Erreur de chargement",error.message);}finally{setHomeTileLoading("Series",false);}};
-  // Démarrage séparé : chaque bloc met à jour sa colonne dès qu'il est prêt.
-  runLive();runMovies();runSeries();
-  $("xtreamStatus").textContent="Les trois chargements sont lancés indépendamment.";
+  // Chargement séquentiel du plus gros catalogue au plus petit : TV, films, puis séries.
+  // Un seul catalogue sollicite le serveur à la fois pour éviter les blocages.
+  $("xtreamStatus").textContent="Étape 1/3 : chargement de la TV en direct…";
+  await runLive();
+  $("xtreamStatus").textContent="Étape 2/3 : chargement des films…";
+  await runMovies();
+  $("xtreamStatus").textContent="Étape 3/3 : chargement des séries…";
+  await runSeries();
+  $("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
   $("connectXtream").disabled=false;
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
  finally{$("connectXtream").disabled=false}
