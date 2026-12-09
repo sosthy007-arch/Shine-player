@@ -831,7 +831,7 @@ $("connectXtream").onclick=async()=>{
 function play(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
  const v=$("player");
- v.controls=true;v.muted=false;v.volume=Number($("liveVolume").value||1);$("liveMute").textContent="🔊";
+ v.controls=true;v.muted=false;v.volume=Number($("liveVolume").value);$("liveMute").textContent="🔊";
  if(hls){hls.destroy();hls=null}
  if(mpegtsPlayer){mpegtsPlayer.destroy();mpegtsPlayer=null}
  v.onerror=null;
@@ -903,7 +903,7 @@ function playMedia(item,kind){
   showSeriesControls();
  }
  const v=$(cfg.videoId);if(cfg.hls){cfg.hls.destroy();cfg.hls=null}
- v.controls=false;v.muted=false;v.volume=Number($(kind==="movie"?"movieVolume":"seriesVolume").value||1);
+ v.controls=false;v.muted=false;v.volume=Number($(kind==="movie"?"movieVolume":"seriesVolume").value);
  const dialog=$(kind==="movie"?"moviePlayerDialog":"seriesPlayerDialog");
  if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");
  if(dialog&&dialog.requestFullscreen){try{const fs=dialog.requestFullscreen();if(fs&&fs.catch)fs.catch(()=>{$(cfg.statusId).textContent="Le plein écran automatique est refusé par le navigateur. Utilisez le bouton ⛶.";});}catch(e){$(cfg.statusId).textContent="Utilisez le bouton ⛶ pour passer en plein écran.";}}
