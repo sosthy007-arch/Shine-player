@@ -900,8 +900,6 @@ function playMedia(item,kind){
  if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");else{
   const box=$("seriesPlayerBox"),dialog=$("seriesPlayerDialog");
   box.classList.remove("hidden");dialog.classList.add("cinema-mode");dialog.classList.remove("controls-hidden");
-  // La sélection d'un épisode est un geste utilisateur : demander le plein écran immédiatement.
-  if(dialog.requestFullscreen){try{const fs=dialog.requestFullscreen();if(fs&&fs.catch)fs.catch(()=>{});}catch(e){}}
   showSeriesControls();
  }
  const v=$(cfg.videoId);if(cfg.hls){cfg.hls.destroy();cfg.hls=null}
