@@ -1275,7 +1275,7 @@ $("retryCatalogs").onclick=()=>{
 };
 
 $("liveMute").onclick=()=>{const v=$("player");v.muted=!v.muted;$("liveMute").textContent=v.muted?"🔇 Son":"🔊 Son"};
-$("player").addEventListener("volumechange",()=>{$("liveMute").textContent=$("player").muted?"🔇 Son":"🔊 Son";$("liveVolumeLabel").textContent="Volume "+Math.round(($("player").muted?0:$("player").volume)*100)+"%"});
+$("player").addEventListener("volumechange",()=>{const v=$("player");$("liveMute").textContent=v.muted?"🔇":"🔊";$("liveVolume").value=String(v.muted?0:v.volume);$("liveVolumeLabel").textContent=Math.round((v.muted?0:v.volume)*100)+"%"});
 
 /* Navigation télécommande Android TV : déplacement directionnel et retour intelligent. */
 document.addEventListener("keydown",e=>{
