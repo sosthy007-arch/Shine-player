@@ -563,7 +563,7 @@ function save(key,value){
 }
 function read(key,def){try{return JSON.parse(localStorage.getItem("shine_"+key))??def}catch(e){return def}}
 function catalogOwnerKey(){
- const raw=[server.replace(/\\/+$/, "").toLowerCase(),credentials?.username||"",credentials?.password||""].join("|");
+ const raw=[server.replace(/\/+$/, "").toLowerCase(),credentials?.username||"",credentials?.password||""].join("|");
  let hash=2166136261;
  for(let i=0;i<raw.length;i++){hash^=raw.charCodeAt(i);hash=Math.imul(hash,16777619);}
  return "xt-"+(hash>>>0).toString(16);
