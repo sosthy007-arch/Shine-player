@@ -910,7 +910,7 @@ function toggleFavorite(item){
 }
 function mediaPosterCandidates(item){
  const values=[item.logo,item.cover_big,item.movie_image,item.cover,item.backdrop_path,item.poster,...(Array.isArray(item.posterFallbacks)?item.posterFallbacks:[])];
- return [...new Set(values.filter(value=>typeof value==="string"&&/^https?:\\/\\//i.test(value.trim())).map(value=>value.trim()))];
+ return [...new Set(values.filter(value=>typeof value==="string"&&/^https?:\/\//i.test(value.trim())).map(value=>value.trim()))];
 }
 function card(item,type){
  const wrap=document.createElement("div");wrap.className="poster-card";
