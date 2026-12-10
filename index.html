@@ -1218,13 +1218,26 @@ $("logout").onclick=()=>{
  message("Compte Xtream déconnecté. Les playlists déjà chargées restent disponibles sur cet appareil.");
 };
 $("changePlaylist").onclick=()=>openConnection();
-$("removePlaylist").onclick=()=>{
- if(!confirm("Supprimer les playlists et contenus enregistrés sur cet appareil ?"))return;
+$("removePlaylist").onclick=async()=>{
+ if(!confirm("Supprimer complètement la playlist, ses contenus et toutes ses catégories enregistrées sur cet appareil ?"))return;
+ // Vider les données en mémoire, y compris les catégories qui alimentent les colonnes.
  channels=[];movies=[];series=[];favorites=[];credentials=null;server="";
- ["shine_channels","shine_movies","shine_series","shine_favorites","shine_xtream"].forEach(k=>localStorage.removeItem(k));
- shineDBPromise.then(db=>{const tx=db.transaction("catalogs","readwrite");["channels","movies","series","favorites"].forEach(k=>tx.objectStore("catalogs").delete("shine_"+k));}).catch(()=>{});
+ allLiveCategories=[];allMovieCategories=[];allSeriesCategories=[];
+ activeCategory="Toutes";activeMovieCategory="Toutes";activeSeriesCategory="Toutes";currentLiveItem=null;
+ // Supprimer les caches locaux : sans cela, les anciennes catégories réapparaissent au prochain démarrage.
+ const storedKeys=["shine_channels","shine_movies","shine_series","shine_favorites","shine_xtream","shine_live_categories","shine_movie_categories","shine_series_categories","shine_catalog_owner"];
+ storedKeys.forEach(key=>localStorage.removeItem(key));
+ try{
+  const db=await shineDBPromise;
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction("catalogs","readwrite"),store=tx.objectStore("catalogs");
+   ["channels","movies","series","favorites","xtream","live_categories","movie_categories","series_categories","catalog_owner"].forEach(key=>store.delete("shine_"+key));
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error("Suppression du cache impossible"));tx.onabort=()=>reject(tx.error||Error("Suppression du cache annulée"));
+  });
+ }catch(error){console.warn("Nettoyage du cache SHINE PLAYER :",error);}
  $("server").value="";$("username").value="";$("password").value="";
- renderAll();renderFavorites();page("home");message("Données de playlist supprimées.");
+ $("liveSearch").value="";$("movieSearch").value="";$("seriesSearch").value="";
+ renderAll();renderFavorites();page("home");message("Playlist, contenus, catégories et caches supprimés complètement.");
 };
 document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
  try{await navigator.clipboard.writeText(b.dataset.copy);$("paymentStatus").textContent="Numéro copié."}
