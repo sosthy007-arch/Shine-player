@@ -1383,6 +1383,30 @@ if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved
 renderAll();
 restoreDeviceCatalogs().finally(()=>renderAll());
 syncDevice();
+
+/* Rotation mobile : paysage pendant le plein écran des trois lecteurs. */
+async function shineLockLandscape(){
+ try{
+  if(screen.orientation&&typeof screen.orientation.lock==="function"){
+   await screen.orientation.lock("landscape");
+  }
+ }catch(error){
+  /* Certains navigateurs/iOS interdisent le verrouillage : la rotation système reste disponible. */
+ }
+}
+function shineUnlockOrientation(){
+ try{if(screen.orientation&&typeof screen.orientation.unlock==="function")screen.orientation.unlock();}catch(error){}
+}
+document.addEventListener("fullscreenchange",()=>{
+ if(document.fullscreenElement)shineLockLandscape();
+ else shineUnlockOrientation();
+});
+["player","moviePlayer","seriesPlayer"].forEach(id=>{
+ const video=$(id);if(!video)return;
+ video.addEventListener("webkitbeginfullscreen",shineLockLandscape);
+ video.addEventListener("webkitendfullscreen",shineUnlockOrientation);
+});
+
 window.__shineMainReady=true;
 </script>
 </body>
