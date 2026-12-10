@@ -363,6 +363,14 @@ main{max-width:1500px;padding:18px}
 .poster-summary{margin:6px 0 2px;color:#d4def4;font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .media-content-column .poster-card>button{margin:7px 7px 8px;width:calc(100% - 14px)}
 @media(max-width:800px){.poster-details{padding:7px 7px 2px}.poster-meta{font-size:10px}.poster-summary{font-size:10px;-webkit-line-clamp:2}.media-content-column .poster-card .poster-name{font-size:12px}}
+/* Commandes TV intégrées dans l’image du lecteur */
+#livePlayerStage{position:relative;isolation:isolate}
+#livePlayerStage .live-player-controls{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:8;width:max-content;max-width:calc(100% - 16px);display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:8px 12px;background:rgba(0,0,0,.68);border:1px solid rgba(255,255,255,.32);border-radius:28px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#livePlayerStage .live-player-controls button{min-width:36px;padding:7px 9px;font-size:17px;line-height:1}
+#livePlayerStage .live-player-controls input[type=range]{width:clamp(65px,15vw,105px);margin:0;accent-color:#fff}
+#livePlayerStage .live-player-controls span{font-size:11px;white-space:nowrap;color:#fff}
+#livePlayerStage:fullscreen .live-player-controls{bottom:max(16px,env(safe-area-inset-bottom))}
+@media(max-width:600px){#livePlayerStage .live-player-controls{gap:5px;padding:6px 8px}#livePlayerStage .live-player-controls button{min-width:30px;padding:7px 6px;font-size:15px}#livePlayerStage .live-player-controls input[type=range]{width:58px}#livePlayerStage .live-player-controls span{font-size:10px}}
 </style>
 
 </head>
@@ -429,7 +437,7 @@ main{max-width:1500px;padding:18px}
  <div class="live-three-columns">
   <aside class="live-category-column"><div class="live-list-title">CATÉGORIES</div><div id="liveCategories" class="live-category-list"></div></aside>
   <section class="live-channel-column"><div class="live-list-title">CHAÎNES <span id="catalogStatus" class="muted"></span></div><input id="liveSearch" placeholder="Rechercher..."><div id="liveList" class="grid live-channel-list"></div><div class="media-count-footer">TOTAL : <strong id="liveColumnCount">0 chaîne</strong></div></section>
-  <section class="live-player-column"><div id="livePlayerStage" tabindex="0"><video id="player" tabindex="0" playsinline webkit-playsinline></video><div class="live-player-controls"><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊 Son</button><span id="liveVolumeLabel" aria-live="polite">Volume 80%</span></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME</strong><p class="muted">Les informations du programme s'afficheront si elles sont fournies par votre fournisseur IPTV.</p></div></section>
+  <section class="live-player-column"><div id="livePlayerStage" tabindex="0"><video id="player" tabindex="0" playsinline webkit-playsinline></video><div class="live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮️</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">⏯️</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭️</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME</strong><p class="muted">Les informations du programme s'afficheront si elles sont fournies par votre fournisseur IPTV.</p></div></section>
  </div>
 </section>
 
@@ -539,7 +547,7 @@ document.addEventListener("click",function(event){
 "use strict";
 const $=id=>document.getElementById(id);
 const pages=["home","live","movies","series","favorites","settings","payment","xtream","m3u"];
-let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,activeCategory="Toutes",allLiveCategories=[],allMovieCategories=[],allSeriesCategories=[],activeMovieCategory="Toutes",activeSeriesCategory="Toutes";
+let channels=[],movies=[],series=[],favorites=[],credentials=null,server="",hls=null,mpegtsPlayer=null,currentLiveItem=null,activeCategory="Toutes",allLiveCategories=[],allMovieCategories=[],allSeriesCategories=[],activeMovieCategory="Toutes",activeSeriesCategory="Toutes";
 function message(s){$("message").textContent=s}
 const shineDBPromise=new Promise((resolve,reject)=>{
  if(!("indexedDB" in window)){reject(Error("IndexedDB indisponible"));return;}
@@ -849,7 +857,8 @@ $("connectXtream").onclick=async()=>{
 function play(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
  const v=$("player");
- v.controls=false;v.muted=false;v.volume=0.8;$("liveMute").textContent="🔊 Son";$("liveVolumeLabel").textContent="Volume 80%";
+ currentLiveItem=item;
+ v.controls=false;v.muted=false;v.volume=0.8;$("liveMute").textContent="🔊";$("liveVolume").value="0.8";$("liveVolumeLabel").textContent="80%";$("liveTogglePlay").textContent="⏸️";
  if(hls){hls.destroy();hls=null}
  if(mpegtsPlayer){mpegtsPlayer.destroy();mpegtsPlayer=null}
  v.onerror=null;
@@ -1227,6 +1236,28 @@ async function toggleLiveFullscreen(){
  catch(error){if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else $("playStatus").textContent="Plein écran refusé par le navigateur TV.";}
 }
 $("fullscreenPlayer").onclick=toggleLiveFullscreen;
+function liveChannelQueue(){
+ const query=$("liveSearch").value.trim().toLocaleLowerCase("fr");
+ return channels.filter(item=>{
+  const inCategory=normalizeCategory(activeCategory)==="toutes"||normalizeCategory(item.group)===normalizeCategory(activeCategory);
+  const matches=!query||(item.name||"").toLocaleLowerCase("fr").includes(query);
+  return inCategory&&matches;
+ });
+}
+function changeLiveChannel(step){
+ const queue=liveChannelQueue();
+ if(!queue.length){message("Aucune chaîne disponible dans cette liste.");return;}
+ let index=queue.findIndex(item=>item===currentLiveItem||(item.sourceId&&currentLiveItem?.sourceId===item.sourceId)||(item.url&&currentLiveItem?.url===item.url));
+ if(index<0)index=step>0?-1:0;
+ play(queue[(index+step+queue.length)%queue.length]);
+}
+$("livePrevious").onclick=()=>changeLiveChannel(-1);
+$("liveNext").onclick=()=>changeLiveChannel(1);
+$("liveTogglePlay").onclick=()=>{const v=$("player");if(v.paused)v.play().catch(()=>{$("playStatus").textContent="Impossible de reprendre la lecture."});else v.pause();};
+$("player").addEventListener("play",()=>$("liveTogglePlay").textContent="⏸️");
+$("player").addEventListener("pause",()=>$("liveTogglePlay").textContent="▶️");
+$("liveVolume").oninput=e=>{const v=$("player");v.volume=Number(e.target.value);v.muted=v.volume===0;$("liveMute").textContent=v.muted?"🔇":"🔊";$("liveVolumeLabel").textContent=Math.round(v.volume*100)+"%";};
+$("liveMute").onclick=()=>{const v=$("player");v.muted=!v.muted;$("liveMute").textContent=v.muted?"🔇":"🔊";if(!v.muted&&v.volume===0){v.volume=0.8;$("liveVolume").value="0.8";$("liveVolumeLabel").textContent="80%";}};
 $("livePlayerStage").addEventListener("click",()=>$("livePlayerStage").focus());
 document.addEventListener("keydown",e=>{
  if($("live").classList.contains("hidden"))return;
@@ -1234,7 +1265,7 @@ document.addEventListener("keydown",e=>{
  const v=$("player"),stage=$("livePlayerStage");
  if(e.key==="Escape"||e.key==="Backspace"){if(document.fullscreenElement){e.preventDefault();document.exitFullscreen().catch(()=>{});}return;}
  if(e.key==="f"||e.key==="F"){e.preventDefault();toggleLiveFullscreen();return;}
- if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();v.muted=false;v.volume=Math.max(0,Math.min(1,v.volume+(e.key==="ArrowUp"?0.05:-0.05)));$("liveVolumeLabel").textContent="Volume "+Math.round(v.volume*100)+"%";$("liveMute").textContent="🔊 Son";return;}
+ if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();v.muted=false;v.volume=Math.max(0,Math.min(1,v.volume+(e.key==="ArrowUp"?0.05:-0.05)));$("liveVolume").value=String(v.volume);$("liveVolumeLabel").textContent=Math.round(v.volume*100)+"%";$("liveMute").textContent="🔊";return;}
  if((e.key==="Enter"||e.key===" ")&&(active===v||active===stage||document.fullscreenElement===stage)){e.preventDefault();if(v.paused)v.play().catch(()=>{});else v.pause();return;}
 });
 $("retryCatalogs").onclick=()=>{
