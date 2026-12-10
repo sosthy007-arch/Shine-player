@@ -562,6 +562,12 @@ function save(key,value){
  return localSaved;
 }
 function read(key,def){try{return JSON.parse(localStorage.getItem("shine_"+key))??def}catch(e){return def}}
+function catalogOwnerKey(){
+ const raw=[server.replace(/\\/+$/, "").toLowerCase(),credentials?.username||"",credentials?.password||""].join("|");
+ let hash=2166136261;
+ for(let i=0;i<raw.length;i++){hash^=raw.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ return "xt-"+(hash>>>0).toString(16);
+}
 async function restoreDeviceCatalogs(){
  try{
   const db=await shineDBPromise;
@@ -774,6 +780,17 @@ $("connectXtream").onclick=async()=>{
  $("connectXtream").disabled=true;$("xtreamStatus").textContent="Vérification du compte...";
  try{
   const auth=await xtreamRequest("");if(!auth.user_info||Number(auth.user_info.auth)!==1)throw Error("Identifiants refusés");
+  const cachedOwner=read("catalog_owner",null);
+  const cacheReady=cachedOwner===catalogOwnerKey()&&channels.length>0&&movies.length>0&&series.length>0&&allLiveCategories.length>0&&allMovieCategories.length>0&&allSeriesCategories.length>0;
+  if(cacheReady){
+   save("xtream",{server,credentials});
+   $("xtream").classList.add("hidden");page("home");renderAll();
+   $("homeLiveStatus").textContent="Catalogue restauré";$("homeLiveCount").textContent=channels.length+" chaînes";
+   $("homeMovieStatus").textContent="Catalogue restauré";$("homeMovieCount").textContent=movies.length+" films";
+   $("homeSeriesStatus").textContent="Catalogue restauré";$("homeSeriesCount").textContent=series.length+" séries";
+   $("xtreamStatus").textContent="Catalogues restaurés depuis cet appareil : aucun nouveau téléchargement nécessaire.";
+   message("Vos catalogues ont été restaurés depuis cet appareil.");return;
+  }
   const safeCategories=async action=>{const data=await xtreamRequest(action);if(!Array.isArray(data))throw Error("Catégories IPTV invalides ("+action+").");return data;};
   const [liveCats,vodCats,seriesCats]=await Promise.all([safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")]);
   $("xtream").classList.add("hidden");page("home");
@@ -822,7 +839,9 @@ $("connectXtream").onclick=async()=>{
   const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});uniqueAppend(movies,mapped,x=>String(x.id));save("movies",movies);renderAll("movies");});
   window.shineMovieFailures=movieFailures;finish("Movie",movieFailures,movies.length,"films");
   const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));uniqueAppend(series,mapped,x=>String(x.id));save("series",series);renderAll("series");});
-  window.shineSeriesFailures=seriesFailures;finish("Series",seriesFailures,series.length,"séries");$("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
+  window.shineSeriesFailures=seriesFailures;finish("Series",seriesFailures,series.length,"séries");
+  if(!liveFailures.length&&!movieFailures.length&&!seriesFailures.length&&channels.length&&movies.length&&series.length)save("catalog_owner",catalogOwnerKey());
+  $("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
  finally{$("connectXtream").disabled=false}
 };
