@@ -342,6 +342,25 @@ main{max-width:1500px;padding:18px}
 .live-player-controls button,.movie-player-actions button,.series-video-controls button{background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid rgba(255,255,255,.38)!important;border-radius:999px!important;box-shadow:0 2px 14px rgba(0,0,0,.2)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .live-player-controls button:active,.movie-player-actions button:active,.series-video-controls button:active{background:rgba(255,255,255,.22)!important}
 .movie-player-actions input[type=range],.series-video-controls input[type=range]{width:clamp(75px,18vw,125px);accent-color:#fff}
+.live-player-column{min-width:0}
+.live-info-overlay{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px;background:linear-gradient(#000c,transparent);color:#fff;pointer-events:none}
+.live-info-overlay strong{display:block;font-size:clamp(14px,2vw,21px);line-height:1.25;text-shadow:0 1px 4px #000}
+.live-info-overlay small{display:block;margin-top:5px;color:#ddd;font-size:11px;letter-spacing:.06em}
+.live-hd-badge{font-size:11px;font-weight:800;border:1px solid #ffffff99;border-radius:4px;padding:3px 6px;background:#0008}
+.live-program-box{margin-top:8px;padding:10px 12px;border-radius:8px;background:#101010;border:1px solid #ffffff1c}
+.live-program-box strong{font-size:11px;letter-spacing:.08em;color:#d8ad52}
+.live-program-box p{margin:5px 0 0;font-size:12px}
+.live-channel-rail{margin-top:12px;min-width:0}
+.live-rail-heading{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;color:#fff}
+.live-rail-heading strong{font-size:12px;letter-spacing:.08em}
+.live-rail-heading span{font-size:11px;color:#aaa}
+.live-quick-channels{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.live-quick-channel{flex:0 0 118px;min-width:0;display:flex;flex-direction:column;gap:6px;padding:7px;background:#111;border:1px solid #ffffff20;border-radius:8px;color:#fff;text-align:left;cursor:pointer}
+.live-quick-channel.active{border:2px solid #d8ad52;padding:6px;background:#211b10}
+.live-quick-logo{height:52px;display:flex;align-items:center;justify-content:center;background:#080808;border-radius:5px;overflow:hidden;color:#d8ad52;font-size:20px}
+.live-quick-logo img{width:100%;height:100%;object-fit:contain}
+.live-quick-name{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.live-quick-channel{flex-basis:100px}.live-quick-logo{height:44px}}
 #livePlayerStage{position:relative;background:#000;border-radius:10px;overflow:hidden;outline:none}#livePlayerStage:fullscreen{width:100vw;height:100vh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}#livePlayerStage:fullscreen #player{width:100%;height:100%;max-height:100vh;aspect-ratio:auto;object-fit:contain;border-radius:0}#livePlayerStage:fullscreen .live-player-controls{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:5;background:#0008;border-radius:30px;padding:8px 14px}
 .movie-player-actions,.series-video-controls{background:linear-gradient(transparent,rgba(0,0,0,.38));padding:10px;border-radius:16px}
 #moviePlayerDialog:fullscreen,#seriesPlayerDialog:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
@@ -437,7 +456,7 @@ main{max-width:1500px;padding:18px}
  <div class="live-three-columns">
   <aside class="live-category-column"><div class="live-list-title">CATÉGORIES</div><div id="liveCategories" class="live-category-list"></div></aside>
   <section class="live-channel-column"><div class="live-list-title">CHAÎNES <span id="catalogStatus" class="muted"></span></div><input id="liveSearch" placeholder="Rechercher..."><div id="liveList" class="grid live-channel-list"></div><div class="media-count-footer">TOTAL : <strong id="liveColumnCount">0 chaîne</strong></div></section>
-  <section class="live-player-column"><div id="livePlayerStage" tabindex="0"><video id="player" tabindex="0" playsinline webkit-playsinline></video><div class="live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮️</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">⏯️</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭️</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME</strong><p class="muted">Les informations du programme s'afficheront si elles sont fournies par votre fournisseur IPTV.</p></div></section>
+  <section class="live-player-column"><div id="livePlayerStage" tabindex="0"><div class="live-info-overlay"><div><strong id="liveOverlayTitle">Choisissez une chaîne</strong><small id="liveOverlayStatus">TV EN DIRECT</small></div><span class="live-hd-badge">HD</span></div><video id="player" tabindex="0" playsinline webkit-playsinline></video><div class="live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮️</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">⏯️</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭️</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME EN COURS</strong><p class="muted">Le guide détaillé dépend des informations EPG envoyées par votre fournisseur IPTV.</p></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></section>
  </div>
 </section>
 
@@ -864,6 +883,9 @@ function play(item){
  v.onerror=null;
  v.pause();v.removeAttribute("src");v.load();
  $("playingTitle").textContent=item.name||"Lecture";
+ $("liveOverlayTitle").textContent=item.name||"Lecture";
+ $("liveOverlayStatus").textContent="TV EN DIRECT";
+ renderLiveQuickChannels();
  $("playStatus").textContent="Vérification et chargement du flux...";
  if(item.streamType==="mpegts"){
   if(!window.mpegts||!mpegts.isSupported()){
@@ -1003,6 +1025,21 @@ function renderList(target,list,type,query=""){
  if(filtered.length>shown.length){const more=document.createElement("button");more.type="button";more.className="secondary";more.textContent="Afficher plus ("+shown.length+"/"+filtered.length+")";more.onclick=()=>{root.dataset.limit=String(limit+120);renderAll(type==="TV"?"live":type==="Film"?"movies":"series");};root.appendChild(more);}
 }
 function normalizeCategory(value){return String(value||"Autres").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\s+/g," ").toLocaleLowerCase("fr")}
+function renderLiveQuickChannels(){
+ const root=$("liveQuickChannels");if(!root)return;
+ root.innerHTML="";
+ const current=currentLiveItem;
+ const visible=channels.slice(0,80);
+ visible.forEach(item=>{
+  const b=document.createElement("button");b.type="button";b.className="live-quick-channel";
+  if(current&&current.url===item.url)b.classList.add("active");
+  const logo=document.createElement("span");logo.className="live-quick-logo";
+  const src=item.logo||item.tvgLogo||item.tvg_logo||"";
+  if(src){const img=document.createElement("img");img.loading="lazy";img.alt="";img.src=src;img.onerror=()=>{logo.textContent="▶"};logo.appendChild(img)}else logo.textContent="▶";
+  const name=document.createElement("span");name.className="live-quick-name";name.textContent=item.name||"Chaîne";
+  b.append(logo,name);b.title=item.name||"Chaîne";b.onclick=()=>play(item);root.appendChild(b);
+ });
+}
 function renderCategories(){
  const root=$("liveCategories");root.innerHTML="";
  const seen=new Set();
@@ -1056,6 +1093,7 @@ function renderAll(scope){
   const live=channels.filter(x=>(normalizeCategory(activeCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(q));
   renderList("liveList",live,"TV");
   renderCategories();
+  renderLiveQuickChannels();
  }else if(active==="movies"){
   const query=$("movieSearch").value.toLocaleLowerCase("fr");
   const visible=movies.filter(x=>(normalizeCategory(activeMovieCategory)==="toutes"||normalizeCategory(x.group||"Autres")===normalizeCategory(activeMovieCategory))&&(x.name||"").toLocaleLowerCase("fr").includes(query));
