@@ -787,7 +787,7 @@ $("connectXtream").onclick=async()=>{
   const uniqueAppend=(current,incoming,keyFn)=>{const seen=new Set(current.map(keyFn));for(const item of incoming){const k=keyFn(item);if(!seen.has(k)){seen.add(k);current.push(item);}}};
   const fetchCatalog=async(action,cats,key,onPart)=>{
    let done=0,nextIndex=0;const failures=[];
-   const total=cats.length;const concurrency=Math.min(4,total);
+   const total=cats.length;const concurrency=Math.min(8,total);
    progress(key,"Chargement parallèle…","0 contenu");
    const worker=async()=>{
     while(true){
