@@ -193,7 +193,7 @@ main{max-width:1500px;padding:18px}
 }
 
 
-.home-catalog-loading{display:none!important;grid-template-columns:grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px auto 4px;max-width:1050px}
+.home-catalog-loading{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px auto 4px;max-width:1050px}
 .home-catalog-card{min-width:0;display:flex;flex-direction:column;gap:7px;padding:12px;background:#0b2057;border:1px solid #31569f;border-radius:9px;text-align:center}
 .home-catalog-card strong{font-size:12px;color:#dbe7ff;letter-spacing:.6px}.home-catalog-card span{font-size:11px;color:#b8c8ed;min-height:28px}.home-catalog-card b{font-size:15px;color:#fff}
 .media-content-column{display:flex;flex-direction:column;overflow:hidden}.media-content-column .poster-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;align-content:start}
@@ -728,16 +728,22 @@ function apiUrl(action,extra={}){
  return u.toString();
 }
 async function xtreamRequest(action,extra={}){
- const r=await fetch(BACKEND_URL+"/api/xtream",{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({server,username:credentials.username,password:credentials.password,action,...extra})
- });
- let result;
- try{result=await r.json()}catch(_){throw Error("Réponse invalide du serveur SHINE PLAYER")}
- if(!r.ok||!result.ok)throw Error(result.error||("Erreur serveur HTTP "+r.status));
- const data=result.data;
- if(data&&data.user_info&&Number(data.user_info.auth)===0)throw Error("Identifiants refusés");
- return data;
+ const controller=typeof AbortController!=="undefined"?new AbortController():null;
+ const timeout=controller?setTimeout(()=>controller.abort(),45000):null;
+ try{
+  const options={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({server,username:credentials.username,password:credentials.password,action,...extra})};
+  if(controller)options.signal=controller.signal;
+  const r=await fetch(BACKEND_URL+"/api/xtream",options);
+  let result;
+  try{result=await r.json()}catch(_){throw Error("Réponse invalide du serveur SHINE PLAYER")}
+  if(!r.ok||!result.ok)throw Error(result.error||("Erreur serveur HTTP "+r.status));
+  const data=result.data;
+  if(data&&data.user_info&&Number(data.user_info.auth)===0)throw Error("Identifiants refusés");
+  return data;
+ }catch(error){
+  if(error&&error.name==="AbortError")throw Error("Délai dépassé après 45 secondes. Le fournisseur IPTV ne répond pas.");
+  throw error;
+ }finally{if(timeout)clearTimeout(timeout)}
 }
 function streamEndpoint(kind,streamId,ext){
  const base=server.replace(/\/+$/,"");const u=new URL(base+"/"+kind+"/"+encodeURIComponent(credentials.username)+"/"+encodeURIComponent(credentials.password)+"/"+encodeURIComponent(streamId)+(ext?"."+ext:""));
@@ -770,7 +776,7 @@ $("connectXtream").onclick=async()=>{
    let done=0;const failures=[];progress(key,"Chargement…","0 contenu");
    for(const cat of cats){
     const name=cat.category_name||cat.category_id||"catégorie";let part=null,last=null;
-    for(let attempt=1;attempt<=2&&!part;attempt++){try{if(cat.category_id==null)throw Error("ID de catégorie absent");const data=await xtreamRequest(action,{category_id:cat.category_id});if(!Array.isArray(data))throw Error("Réponse non valide");part=data.map(x=>({...x,category_id:x.category_id??cat.category_id,category_name:x.category_name||cat.category_name||"Autres"}));}catch(e){last=e;if(attempt===1)await new Promise(resolve=>setTimeout(resolve,900));}}
+    for(let attempt=1;attempt<=3&&!part;attempt++){try{if(cat.category_id==null)throw Error("ID de catégorie absent");const data=await xtreamRequest(action,{category_id:cat.category_id});if(!Array.isArray(data))throw Error("Réponse non valide");part=data.map(x=>({...x,category_id:x.category_id??cat.category_id,category_name:x.category_name||cat.category_name||"Autres"}));}catch(e){last=e;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,attempt*1000));}}
     if(!part){part=[];failures.push(name+" : "+(last?.message||"échec"));}
     onPart(part);done++;const current=key==="Live"?channels.length:key==="Movie"?movies.length:series.length;
     progress(key,"Chargement : "+done+"/"+cats.length+" catégories",current+(key==="Live"?" chaînes":key==="Movie"?" films":" séries"));
