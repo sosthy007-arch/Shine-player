@@ -937,15 +937,26 @@ function playMedia(item,kind){
  v.onerror=null;v.pause();v.removeAttribute("src");v.load();
  $(cfg.titleId).textContent=item.name||"Lecture";
  $(cfg.statusId).textContent="Chargement du contenu...";
- v.onerror=()=>{$(cfg.statusId).textContent="Lecture impossible : flux inaccessible ou format non pris en charge par le fournisseur."};
+ v.onerror=()=>{$(cfg.statusId).textContent="Lecture impossible : flux inaccessible, format non pris en charge ou accès refusé par le fournisseur."};
+ v.onplaying=()=>{$(cfg.statusId).textContent="Lecture en cours.";};
+ v.onwaiting=()=>{$(cfg.statusId).textContent="Mise en mémoire tampon…";};
+ v.onstalled=()=>{$(cfg.statusId).textContent="Connexion interrompue : attente du flux…";};
+ v.onended=()=>{$(cfg.statusId).textContent="Lecture terminée.";};
  const isHls=/\.m3u8($|[?#])/i.test(item.url);
  if(isHls&&window.Hls&&Hls.isSupported()){
-  cfg.hls=new Hls({enableWorker:true,lowLatencyMode:false});
+  cfg.hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30,maxMaxBufferLength:60,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:5,fragLoadingMaxRetry:6});
+  let recoveredMedia=false,networkRetries=0;
   cfg.hls.loadSource(item.url);cfg.hls.attachMedia(v);
   cfg.hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours."}).catch(()=>{$(cfg.statusId).textContent="Flux chargé. Appuyez sur Lecture."}));
-  cfg.hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){$(cfg.statusId).textContent="Erreur de lecture : "+d.details+". Le flux peut être indisponible ou bloquer HLS/CORS."}});
+  cfg.hls.on(Hls.Events.ERROR,(_,d)=>{
+   if(!d.fatal)return;
+   if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!recoveredMedia){recoveredMedia=true;cfg.hls.recoverMediaError();return;}
+   if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&networkRetries<2){networkRetries++;cfg.hls.startLoad();$(cfg.statusId).textContent="Réseau interrompu : nouvelle tentative "+networkRetries+"/2…";return;}
+   $(cfg.statusId).textContent="Erreur de lecture : "+d.details+(d.response&&d.response.code?" · HTTP "+d.response.code:"")+". Vérifiez le flux ou le fournisseur.";
+  });
  }else{
   v.src=item.url;
+  v.load();
   v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours."}).catch(()=>{$(cfg.statusId).textContent="Flux chargé. Appuyez sur Lecture."});
  }
 }
@@ -1287,7 +1298,7 @@ $("retryCatalogs").onclick=()=>{
  $("connectXtream").click();
 };
 
-$("liveMute").onclick=()=>{const v=$("player");v.muted=!v.muted;$("liveMute").textContent=v.muted?"🔇 Son":"🔊 Son"};
+$("liveMute").onclick=()=>{const v=$("player");v.muted=!v.muted;if(!v.muted&&v.volume===0){v.volume=0.8;$("liveVolume").value="0.8";$("liveVolumeLabel").textContent="80%";} $("liveMute").textContent=v.muted?"🔇":"🔊";};
 $("player").addEventListener("volumechange",()=>{const v=$("player");$("liveMute").textContent=v.muted?"🔇":"🔊";$("liveVolume").value=String(v.muted?0:v.volume);$("liveVolumeLabel").textContent=Math.round((v.muted?0:v.volume)*100)+"%"});
 
 /* Navigation télécommande Android TV : déplacement directionnel et retour intelligent. */
