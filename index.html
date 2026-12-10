@@ -13,6 +13,7 @@ body{margin:0;background:var(--bg);color:#fff;font:15px Arial,sans-serif;padding
 button,input,select{font:inherit}
 button{cursor:pointer;border:0;border-radius:10px;padding:12px 15px;background:var(--gold);color:#111;font-weight:bold}
 button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex='0']:focus-visible{outline:3px solid #f4c02f;outline-offset:3px;box-shadow:0 0 0 4px #f4c02f33}
 button.secondary{background:#292929;color:#fff;border:1px solid #414141}
 header{position:sticky;top:0;z-index:20;background:#0b0b0bf5;border-bottom:1px solid #333;padding:13px 16px;display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:21px;font-weight:900;letter-spacing:2px}.logo span{color:var(--gold)}
@@ -1180,6 +1181,37 @@ $("retryCatalogs").onclick=()=>{
 
 $("liveMute").onclick=()=>{const v=$("player");v.muted=!v.muted;$("liveMute").textContent=v.muted?"🔇 Son":"🔊 Son"};
 $("player").addEventListener("volumechange",()=>{$("liveMute").textContent=$("player").muted?"🔇 Son":"🔊 Son";$("liveVolumeLabel").textContent="Volume "+Math.round(($("player").muted?0:$("player").volume)*100)+"%"});
+
+/* Navigation télécommande Android TV : déplacement directionnel et retour intelligent. */
+document.addEventListener("keydown",e=>{
+ const active=document.activeElement,tag=active&&active.tagName;
+ if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+ if(e.key==="Escape"||e.key==="Backspace"||e.key==="BrowserBack"){
+  if(document.fullscreenElement)return;
+  const overlays=["moviePlayerOverlay","seriesPlayerBox","movieDetailOverlay","seriesDetailOverlay"];
+  for(const id of overlays){const el=$(id);if(el&&!el.classList.contains("hidden")){e.preventDefault();if(id==="moviePlayerOverlay")stopMediaPlayback("movie");else if(id==="seriesPlayerBox")stopMediaPlayback("series");else if(id==="movieDetailOverlay")closeMovieDetails();else closeSeriesDetails();return;}}
+  if(!$("home").classList.contains("hidden"))return;
+  e.preventDefault();page("home");$("settingsQuick")?.focus();return;
+ }
+ const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+ const direction=directions[e.key];if(!direction)return;
+ if(!$("live").classList.contains("hidden")&&(active===$("player")||active===$("livePlayerStage")||document.fullscreenElement===$("livePlayerStage")))return;
+ const candidates=[...document.querySelectorAll("button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),[tabindex='0']")]
+  .filter(el=>!el.closest(".hidden")&&el.getClientRects().length&&el!==active);
+ if(!candidates.length)return;
+ const origin=active&&active.getBoundingClientRect?active.getBoundingClientRect():null;
+ if(!origin)return;
+ const ox=origin.left+origin.width/2,oy=origin.top+origin.height/2,dx=direction[0],dy=direction[1];
+ let best=null,bestScore=Infinity;
+ for(const el of candidates){
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,vx=x-ox,vy=y-oy,primary=vx*dx+vy*dy;
+  if(primary<=2)continue;
+  const secondary=Math.abs(vx*dy-vy*dx),score=primary+secondary*2.4;
+  if(score<bestScore){best=el;bestScore=score;}
+ }
+ if(best){e.preventDefault();best.focus({preventScroll:false});}
+});
+
 $("moviePlayer").addEventListener("volumechange",()=>{$("movieMute").textContent=$("moviePlayer").muted||$("moviePlayer").volume===0?"🔇":"🔊"});
 $("seriesPlayer").addEventListener("volumechange",()=>{$("seriesMute").textContent=$("seriesPlayer").muted||$("seriesPlayer").volume===0?"🔇":"🔊"});
 $("player").onplaying=()=>$("playStatus").textContent="Lecture en cours.";
