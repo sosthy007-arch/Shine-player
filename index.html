@@ -658,18 +658,8 @@ function page(name,addHistory=true){
  if(name!=="series"){stopMediaPlayback("series");const details=$("seriesDetailOverlay");if(details)details.classList.add("hidden");}
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
- if(["live","movies","series"].includes(name)){
-  const loadingId=name==="live"?"liveLoading":name==="movies"?"moviesLoading":"seriesLoading";
-  const indicator=$(loadingId);
-  if(indicator){
-   indicator.classList.remove("hidden");
-   indicator.style.display="flex";
-   requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
-    indicator.classList.add("hidden");
-    indicator.style.removeProperty("display");
-   },1200)));
-  }
- }
+ const key={live:"Live",movies:"Movie",series:"Series"}[name];
+ if(key){const id={live:"liveLoading",movies:"moviesLoading",series:"seriesLoading"}[name],el=$(id),busy=!!window.shineCatalogLoading?.[key];if(el){el.classList.toggle("hidden",!busy);el.style.display=busy?"flex":"none";}}
  renderAll(name);
  if(addHistory&&history.state?.shinePage!==name)history.pushState({shinePage:name},"","#"+name);
 }
@@ -682,14 +672,8 @@ window.addEventListener("popstate",event=>{
 window.addEventListener("pagehide",stopAllPlayback);
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>page(b.dataset.go));
-// Affiche l’anneau sur l’icône choisie pendant l’ouverture de sa rubrique.
-document.querySelectorAll('.dash-tile[data-go="live"],.dash-tile[data-go="movies"],.dash-tile[data-go="series"]').forEach(tile=>{
- tile.onclick=()=>{
-  tile.classList.add("is-loading");
-  window.setTimeout(()=>page(tile.dataset.go),220);
-  window.setTimeout(()=>{if(tile.dataset.catalogLoading!=="true")tile.classList.remove("is-loading")},650);
- };
-});
+// Ouverture immédiate des rubriques, chargement en arrière-plan.
+document.querySelectorAll('.dash-tile[data-go="live"],.dash-tile[data-go="movies"],.dash-tile[data-go="series"]').forEach(tile=>{tile.onclick=()=>page(tile.dataset.go);});
 $("settingsQuick").onclick=()=>page("settings");
 $("settingsLive").onclick=()=>page("settings");
 $("openPlaylistTile").onclick=()=>openConnection();
@@ -765,72 +749,41 @@ function streamProxyEndpoint(streamId,kind="live",ext="ts"){
  return u.toString();
 }
 $("connectXtream").onclick=async()=>{
- server=$("server").value.trim().replace(/\/+$/,"");
- credentials={username:$("username").value.trim(),password:$("password").value};
+ server=$("server").value.trim().replace(/\/+$/,"");credentials={username:$("username").value.trim(),password:$("password").value};
  if(!safeUrl(server)||!credentials.username||!credentials.password){$("xtreamStatus").textContent="Vérifiez l'adresse du serveur et vos identifiants.";return}
  $("connectXtream").disabled=true;$("xtreamStatus").textContent="Vérification du compte...";
  try{
-  const auth=await xtreamRequest("");
-  if(!auth.user_info||Number(auth.user_info.auth)!==1)throw Error("Identifiants refusés");
-  // Ne pas lancer de téléchargement global si les catégories sont indisponibles.
-  const safeCategories=async action=>{
-   const data=await xtreamRequest(action);
-   if(!Array.isArray(data))throw Error("Catégories IPTV invalides ("+action+").");
-   return data;
-  };
-  // Charger les listes de catégories l'une après l'autre pour éviter de saturer le serveur.
-  const liveCats=await safeCategories("get_live_categories");
-  const vodCats=await safeCategories("get_vod_categories");
-  const seriesCats=await safeCategories("get_series_categories");
-  $("homeCatalogLoading").classList.remove("hidden");page("home");
-  const homeTileByKey={Live:"live",Movie:"movies",Series:"series"};
-  const setHomeTileLoading=(key,loading)=>{const tile=document.querySelector('.dash-tile[data-go="'+homeTileByKey[key]+'"]');if(tile){tile.dataset.catalogLoading=loading?"true":"false";tile.classList.toggle("is-loading",loading);}};
-  ["Live","Movie","Series"].forEach(key=>setHomeTileLoading(key,true));
-  const setHomeProgress=(key,status,count)=>{$("home"+key+"Status").textContent=status;$("home"+key+"Count").textContent=count;};
-  const fetchCatalog=async(action,categories,label,key)=>{
-   const results=new Array(categories.length),failures=[];let next=0,done=0;
-   const update=()=>{const count=results.reduce((n,x)=>n+(x?.length||0),0);setHomeProgress(key,"Chargement : "+done+"/"+categories.length+" catégories",count+" contenus");$("xtreamStatus").textContent="Chargement "+label+" : "+done+"/"+categories.length+" catégories · "+count+" contenus";};
-   setHomeProgress(key,"Démarrage…","0 contenu");
-   const worker=async()=>{while(true){const index=next++;if(index>=categories.length)return;const category=categories[index],name=category.category_name||category.category_id||"catégorie";let lastError=null,loaded=false;
-    for(let attempt=1;attempt<=5&&!loaded;attempt++){try{if(category.category_id===undefined||category.category_id===null)throw Error("ID de catégorie absent");const part=await xtreamRequest(action,{category_id:category.category_id});if(!Array.isArray(part))throw Error("Réponse non valide");results[index]=part.map(item=>({...item,category_id:item.category_id??category.category_id,category_name:item.category_name||category.category_name||"Autres"}));loaded=true;}catch(error){lastError=error;if(attempt<5)await new Promise(resolve=>setTimeout(resolve,1200*attempt));}}
-    if(!loaded){results[index]=[];failures.push(name+" : "+(lastError?.message||"échec"));}done++;update();}};
-   await Promise.all(Array.from({length:Math.min(2,categories.length)},()=>worker()));return {items:results.flat(),failures};
-  };
-  const categoryMap=list=>new Map(list.map(x=>[String(x.category_id),x.category_name||"Autres"]));
-  const vodCategoryNames=categoryMap(vodCats),seriesCategoryNames=categoryMap(seriesCats),liveCategoryNames=new Map(liveCats.map(x=>[String(x.category_id),x.category_name||"TV"]));
+  const auth=await xtreamRequest("");if(!auth.user_info||Number(auth.user_info.auth)!==1)throw Error("Identifiants refusés");
+  const safeCategories=async action=>{const data=await xtreamRequest(action);if(!Array.isArray(data))throw Error("Catégories IPTV invalides ("+action+").");return data;};
+  const [liveCats,vodCats,seriesCats]=await Promise.all([safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")]);
+  $("xtream").classList.add("hidden");page("home");
+  const tileKey={Live:"live",Movie:"movies",Series:"series"};
+  window.shineCatalogLoading={Live:true,Movie:true,Series:true};
+  const setTile=(key,on)=>{const t=document.querySelector('.dash-tile[data-go="'+tileKey[key]+'"]');if(t){t.dataset.catalogLoading=String(on);t.classList.toggle("is-loading",on);}};
+  const progress=(key,status,count)=>{$("home"+key+"Status").textContent=status;$("home"+key+"Count").textContent=count;};
+  ["Live","Movie","Series"].forEach(k=>{setTile(k,true);progress(k,"Chargement…","0 contenu");});
+  const names=list=>new Map(list.map(x=>[String(x.category_id),x.category_name||"Autres"]));
+  const ln=names(liveCats),mn=names(vodCats),sn=names(seriesCats);
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");allMovieCategories=vodCats.map(x=>x.category_name||"Autres");allSeriesCategories=seriesCats.map(x=>x.category_name||"Autres");
-  save("live_categories",allLiveCategories);save("movie_categories",allMovieCategories);save("series_categories",allSeriesCategories);renderAll();
-  // Chaque catalogue possède son propre cycle : aucun n'attend la fin des deux autres.
-  $("xtream").classList.add("hidden");
-  const runLive=async()=>{try{
-   const result=await fetchCatalog("get_live_streams",liveCats,"TV","Live");
-   channels=result.items.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:liveCategoryNames.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||""}));
-   save("channels",channels);save("xtream",{server,credentials});renderAll();
-   setHomeProgress("Live",result.failures.length?"Terminé avec erreurs":"Terminé",channels.length+" chaînes");
-   window.shineLiveFailures=result.failures;
-  }catch(error){setHomeProgress("Live","Erreur de chargement",error.message);}finally{setHomeTileLoading("Live",false);}};
-  const runMovies=async()=>{try{
-   const result=await fetchCatalog("get_vod_streams",vodCats,"Films","Movie");
-   movies=result.items.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:vodCategoryNames.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""};});
-   save("movies",movies);renderAll();setHomeProgress("Movie",result.failures.length?"Terminé avec erreurs":"Terminé",movies.length+" films");
-   window.shineMovieFailures=result.failures;
-  }catch(error){setHomeProgress("Movie","Erreur de chargement",error.message);}finally{setHomeTileLoading("Movie",false);}};
-  const runSeries=async()=>{try{
-   const result=await fetchCatalog("get_series",seriesCats,"Séries","Series");
-   series=result.items.map(x=>({name:x.name||"Série",id:x.series_id,group:seriesCategoryNames.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||""}));
-   save("series",series);renderAll();setHomeProgress("Series",result.failures.length?"Terminé avec erreurs":"Terminé",series.length+" séries");
-   window.shineSeriesFailures=result.failures;
-  }catch(error){setHomeProgress("Series","Erreur de chargement",error.message);}finally{setHomeTileLoading("Series",false);}};
-  // Chargement séquentiel du plus gros catalogue au plus petit : TV, films, puis séries.
-  // Un seul catalogue sollicite le serveur à la fois pour éviter les blocages.
-  $("xtreamStatus").textContent="Étape 1/3 : chargement de la TV en direct…";
-  await runLive();
-  $("xtreamStatus").textContent="Étape 2/3 : chargement des films…";
-  await runMovies();
-  $("xtreamStatus").textContent="Étape 3/3 : chargement des séries…";
-  await runSeries();
-  $("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
-  $("connectXtream").disabled=false;
+  save("live_categories",allLiveCategories);save("movie_categories",allMovieCategories);save("series_categories",allSeriesCategories);
+  const fetchCatalog=async(action,cats,key,onPart)=>{
+   let next=0,done=0,total=0;const failures=[];
+   progress(key,"Chargement…","0 contenu");
+   const worker=async()=>{while(true){const i=next++;if(i>=cats.length)return;const cat=cats[i],name=cat.category_name||cat.category_id||"catégorie";let part=null,last=null;
+    for(let attempt=1;attempt<=2&&!part;attempt++){try{if(cat.category_id==null)throw Error("ID de catégorie absent");const data=await xtreamRequest(action,{category_id:cat.category_id});if(!Array.isArray(data))throw Error("Réponse non valide");part=data.map(x=>({...x,category_id:x.category_id??cat.category_id,category_name:x.category_name||cat.category_name||"Autres"}));}catch(e){last=e;if(attempt===1)await new Promise(resolve=>setTimeout(resolve,500));}}
+    if(!part){part=[];failures.push(name+" : "+(last?.message||"échec"));}total+=part.length;onPart(part);done++;progress(key,"Chargement : "+done+"/"+cats.length+" catégories",total+" contenus");
+   }};
+   await worker();return failures;
+  };
+  const finish=(key,failures,count,label)=>{
+   window.shineCatalogLoading[key]=false;setTile(key,false);
+   const id={Live:"liveLoading",Movie:"moviesLoading",Series:"seriesLoading"}[key],el=$(id);if(el){el.classList.add("hidden");el.style.display="none";}
+   progress(key,failures.length?"Terminé avec erreurs":"Terminé",count+" "+label);renderAll();
+  };
+  const liveTask=(async()=>{channels=[];const f=await fetchCatalog("get_live_streams",liveCats,"Live",part=>{channels.push(...part.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:ln.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||""})));save("channels",channels);renderAll("live");});save("xtream",{server,credentials});window.shineLiveFailures=f;finish("Live",f,channels.length,"chaînes");})();
+  const movieTask=(async()=>{movies=[];const f=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{movies.push(...part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||""};}));save("movies",movies);renderAll("movies");});window.shineMovieFailures=f;finish("Movie",f,movies.length,"films");})();
+  const seriesTask=(async()=>{series=[];const f=await fetchCatalog("get_series",seriesCats,"Series",part=>{series.push(...part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||""})));save("series",series);renderAll("series");});window.shineSeriesFailures=f;finish("Series",f,series.length,"séries");})();
+  await Promise.all([liveTask,movieTask,seriesTask]);$("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
  finally{$("connectXtream").disabled=false}
 };
@@ -951,11 +904,11 @@ function makePosterPlaceholder(type){
  const p=document.createElement("div");p.className="poster-placeholder";p.textContent=type==="TV"?"▶":"✦";return p;
 }
 function renderList(target,list,type,query=""){
- const root=$(target);root.innerHTML="";
- const q=query.trim().toLocaleLowerCase("fr");
- const filtered=list.filter(x=>(x.name||"").toLocaleLowerCase("fr").includes(q));
+ const root=$(target),limit=Number(root.dataset.limit)||120;root.innerHTML="";
+ const q=query.trim().toLocaleLowerCase("fr"),filtered=q?list.filter(x=>(x.name||"").toLocaleLowerCase("fr").includes(q)):list;
  if(!filtered.length){root.textContent="Aucun contenu disponible.";return}
- filtered.forEach(x=>root.appendChild(card(x,type)));
+ const shown=filtered.slice(0,limit);shown.forEach(x=>root.appendChild(card(x,type)));
+ if(filtered.length>shown.length){const more=document.createElement("button");more.type="button";more.className="secondary";more.textContent="Afficher plus ("+shown.length+"/"+filtered.length+")";more.onclick=()=>{root.dataset.limit=String(limit+120);renderAll(type==="TV"?"live":type==="Film"?"movies":"series");};root.appendChild(more);}
 }
 function normalizeCategory(value){return String(value||"Autres").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\s+/g," ").toLocaleLowerCase("fr")}
 function renderCategories(){
