@@ -493,6 +493,67 @@ main{max-width:1500px;padding:18px}
  .live-info-overlay{padding:7px 12px}
 }
 
+
+/* Priorité finale : ces règles remplacent les anciens styles plus spécifiques. */
+#livePlayerStage .live-player-controls{
+ position:absolute!important;left:0!important;right:0!important;bottom:0!important;
+ transform:none!important;width:auto!important;max-width:none!important;
+ display:flex!important;justify-content:center!important;align-items:center!important;
+ gap:clamp(5px,1.5vw,12px)!important;margin:0!important;
+ padding:30px 12px 14px!important;border:0!important;border-radius:0!important;
+ background:linear-gradient(0deg,rgba(0,0,0,.92),transparent)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#livePlayerStage .live-player-controls button{
+ min-width:42px!important;min-height:40px!important;padding:8px 12px!important;
+ border:1px solid #ffffff55!important;border-radius:9px!important;
+ background:rgba(16,27,49,.78)!important;color:#fff!important;
+}
+#livePlayerStage .live-player-controls input[type=range]{width:clamp(65px,12vw,115px)!important;accent-color:#d8ad52!important}
+#livePlayerStage .live-player-controls span{font-size:12px!important;color:#fff!important}
+#livePlayerStage .live-info-overlay{color:#fff!important}
+#livePlayerStage .live-info-overlay small{color:#e3bd69!important}
+#livePlayerStage .live-hd-badge{border-color:#d8ad52!important;color:#f2cf7b!important;background:#101b31b8!important}
+#livePlayerStage:fullscreen .live-player-controls,
+#livePlayerStage:-webkit-full-screen .live-player-controls{
+ left:0!important;right:0!important;bottom:0!important;transform:none!important;
+ width:auto!important;max-width:none!important;border-radius:0!important;
+ padding:30px 12px max(18px,env(safe-area-inset-bottom))!important;
+ background:linear-gradient(0deg,#000e,transparent)!important;
+}
+#livePlayerStage:fullscreen .live-info-overlay,
+#livePlayerStage:-webkit-full-screen .live-info-overlay{display:flex!important}
+#moviePlayerDialog:fullscreen .movie-player-heading,
+#seriesPlayerDialog:fullscreen .series-video-heading{
+ position:absolute!important;top:0!important;left:0!important;right:0!important;
+ z-index:20!important;padding:14px 16px!important;
+ background:linear-gradient(180deg,#000e,transparent)!important;
+}
+#moviePlayerDialog:fullscreen .movie-player-actions,
+#seriesPlayerDialog:fullscreen .series-video-controls{
+ position:absolute!important;left:0!important;right:0!important;bottom:0!important;
+ z-index:20!important;display:flex!important;justify-content:center!important;
+ align-items:center!important;gap:8px!important;flex-wrap:wrap!important;
+ margin:0!important;padding:34px 12px max(18px,env(safe-area-inset-bottom))!important;
+ border-radius:0!important;background:linear-gradient(0deg,#000f,transparent)!important;
+}
+#moviePlayerDialog:fullscreen .movie-player-actions button,
+#seriesPlayerDialog:fullscreen .series-video-controls button{
+ min-width:42px!important;min-height:40px!important;border-radius:9px!important;
+ background:rgba(16,27,49,.78)!important;color:#fff!important;border:1px solid #ffffff55!important;
+}
+#moviePlayerDialog:fullscreen .movie-player-actions input[type=range],
+#seriesPlayerDialog:fullscreen .series-video-controls input[type=range]{
+ width:clamp(65px,12vw,115px)!important;accent-color:#d8ad52!important;
+}
+@media(max-width:700px){
+ #livePlayerStage .live-player-controls{gap:5px!important;padding:24px 7px 10px!important}
+ #livePlayerStage .live-player-controls button{min-width:37px!important;min-height:38px!important;padding:7px 9px!important;font-size:13px!important}
+ #livePlayerStage .live-player-controls input[type=range]{width:58px!important}
+ #moviePlayerDialog:fullscreen .movie-player-actions,
+ #seriesPlayerDialog:fullscreen .series-video-controls{gap:5px!important;padding-left:7px!important;padding-right:7px!important}
+}
+
 </style>
 
 </head>
