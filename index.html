@@ -554,6 +554,122 @@ main{max-width:1500px;padding:18px}
  #seriesPlayerDialog:fullscreen .series-video-controls{gap:5px!important;padding-left:7px!important;padding-right:7px!important}
 }
 
+
+
+/* SHINE PLAYER — interfaces de lecture validées (TV / Films / Séries) */
+:root{--bg:#080808;--panel:#111;--panel2:#1b1b1b;--gold:#d8ad52;--muted:#b8b8b8;--line:#3a3020}
+html,body{background:#080808!important;color:#fff}
+header{background:linear-gradient(90deg,#080808,#17120a,#080808)!important;border-bottom:1px solid #72551e!important}
+.logo span,.dashboard-top .logo span{color:var(--gold)!important}
+main{max-width:1600px}
+.panel,.live-screen,.media-screen{background:#080808!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.nav{background:#090909f7!important;border-top:1px solid #72551e!important}
+.nav button{color:#aaa!important}
+.nav button.active{background:#302719!important;color:var(--gold)!important}
+
+/* TV en direct : grand écran cinéma, liste de chaînes à droite, catégories en bas */
+.live-heading{padding:5px 10px 14px!important}
+.live-heading h2{color:#fff!important;letter-spacing:1.5px}
+.live-top-actions button{background:#211b10!important;color:var(--gold)!important;border:1px solid #72551e!important}
+.live-three-columns{display:grid!important;grid-template-columns:minmax(0,1fr) 150px!important;grid-template-rows:auto auto!important;gap:12px!important;align-items:stretch!important}
+.live-player-column{grid-column:1!important;grid-row:1!important;min-width:0;background:#000!important}
+#livePlayerStage{position:relative!important;overflow:hidden!important;background:#000!important;border:1px solid #72551e!important;border-radius:12px!important;aspect-ratio:16/9!important}
+.live-player-column #player{display:block!important;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;object-fit:contain!important}
+.live-info-overlay{position:absolute!important;z-index:2!important;left:18px!important;top:16px!important;right:18px!important;display:flex!important;justify-content:space-between!important;align-items:flex-start!important;pointer-events:none!important;text-shadow:0 2px 8px #000}
+.live-info-overlay strong{font-size:clamp(17px,2vw,25px)!important}
+.live-info-overlay small{display:block!important;color:var(--gold)!important;margin-top:5px!important}
+.live-hd-badge{background:#c49a42!important;color:#111!important;border-radius:5px!important;padding:5px 9px!important;font-weight:900!important}
+.live-player-controls{position:absolute!important;z-index:3!important;left:12px!important;right:12px!important;bottom:12px!important;display:flex!important;align-items:center!important;gap:9px!important;padding:9px 12px!important;border-radius:10px!important;background:linear-gradient(90deg,#050505c9,#1119,#050505c9)!important;backdrop-filter:blur(12px)!important}
+.live-player-controls button{background:#ffffff20!important;color:#fff!important;border:1px solid #ffffff35!important;padding:9px 11px!important}
+.live-player-controls input{width:100px!important;accent-color:var(--gold)!important;margin:0!important}
+.live-player-controls span{color:#fff!important;font-size:12px!important}
+.live-channel-column{grid-column:2!important;grid-row:1!important;min-height:0!important;background:#111!important;border:1px solid #44351c!important;border-radius:10px!important}
+.live-channel-column .live-list-title,.live-list-title{background:#1b160d!important;color:var(--gold)!important;border-bottom:1px solid #44351c!important}
+.live-channel-column input{width:calc(100% - 16px)!important;background:#080808!important;border-color:#4b3a1e!important}
+.live-channel-list{max-height:calc(100% - 90px)!important;overflow:auto!important}
+.live-channel-list .poster-card,.live-channel-list .poster-card:nth-child(even){background:#171717!important;border-bottom:1px solid #33291a!important}
+.live-channel-list .poster-card .poster-name{color:#fff!important}
+.live-channel-list .poster-card button{background:#2b2111!important;color:var(--gold)!important}
+.live-category-column{grid-column:1/-1!important;grid-row:2!important;background:#111!important;border:1px solid #44351c!important;border-radius:10px!important;min-width:0!important}
+.live-category-list{display:flex!important;flex-direction:row!important;overflow-x:auto!important;max-height:none!important}
+.live-category-list button{width:auto!important;white-space:nowrap!important;background:#1a1a1a!important;color:#ddd!important;border-right:1px solid #44351c!important;padding:11px 16px!important}
+.live-category-list button.active{background:var(--gold)!important;color:#111!important}
+.live-player-column h3{color:#fff!important;margin:12px 4px 4px!important}
+.live-player-column #playStatus{margin:4px!important;color:#bbb!important}
+.live-program-box{background:#15120c!important;border:1px solid #49391e!important;border-radius:8px!important}
+.live-program-box strong{color:var(--gold)!important}
+.live-channel-rail{margin-top:14px!important;background:#111!important;border:1px solid #44351c!important;border-radius:10px!important;padding:10px!important}
+.live-quick-channels{display:flex!important;gap:8px!important;overflow-x:auto!important}
+@media(max-width:800px){
+ .live-three-columns{grid-template-columns:minmax(0,1fr) 112px!important;grid-template-rows:auto auto!important;gap:7px!important}
+ #livePlayerStage{aspect-ratio:16/9!important}
+ .live-player-controls{left:5px!important;right:5px!important;bottom:5px!important;gap:4px!important;padding:5px!important}
+ .live-player-controls button{padding:7px 6px!important;font-size:12px!important}
+ .live-player-controls input{width:48px!important}
+ .live-channel-list .poster-card{gap:4px!important;padding:4px!important;min-height:42px!important}
+ .live-channel-list .poster-card .poster,.live-channel-list .poster-card .poster-placeholder{width:25px!important;height:26px!important;min-width:25px!important}
+ .live-channel-list .poster-card .poster-name{font-size:10px!important}
+ .live-channel-list .poster-card button{display:none!important}
+ .live-category-list button{padding:9px 11px!important;font-size:11px!important}
+}
+
+/* Films : fiche cinéma immersive et rangée d'affiches */
+.media-heading{padding:8px 8px 14px!important;border-bottom:1px solid #382d1a!important}
+.media-heading h2{color:#fff!important;letter-spacing:2px!important}
+.media-heading input{background:#111!important;border:1px solid #4b3a1e!important;color:#fff!important}
+#movies .media-category-column,#series .media-category-column{display:none!important}
+#movies .media-columns,#series .media-columns{display:block!important}
+#movies .media-content-column,#series .media-content-column{height:auto!important;max-height:none!important;overflow:visible!important;background:transparent!important;border:0!important}
+#movies .media-list-title,#series .media-list-title{background:transparent!important;color:var(--gold)!important;padding:14px 8px 8px!important;border:0!important}
+#movies .media-content-column .poster-grid,#series .media-content-column .poster-grid{display:flex!important;gap:12px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:8px!important;scroll-snap-type:x proximity!important}
+#movies .media-content-column .poster-card,#series .media-content-column .poster-card{flex:0 0 132px!important;background:#141414!important;border:1px solid #44351c!important;border-radius:9px!important;scroll-snap-align:start!important}
+#movies .media-content-column .poster-card .poster,#series .media-content-column .poster-card .poster{aspect-ratio:2/3!important;object-fit:cover!important}
+#movies .media-content-column .poster-card .poster-name,#series .media-content-column .poster-card .poster-name{color:#fff!important}
+#movies .media-content-column .poster-card button,#series .media-content-column .poster-card button{background:#302719!important;color:var(--gold)!important}
+.media-count-footer{background:#17130c!important;border-top:1px solid #49391e!important;color:#ddd!important}
+.media-count-footer strong{color:var(--gold)!important}
+.cinema-detail-overlay{position:fixed!important;inset:0!important;z-index:9000!important;overflow:auto!important;background:#050505!important}
+.cinema-detail-backdrop{position:absolute!important;inset:0!important;opacity:.48!important}
+.cinema-detail-backdrop img{width:100%!important;height:100%!important;object-fit:cover!important;filter:blur(1px)!important}
+.cinema-detail-shade{position:absolute!important;inset:0!important;background:linear-gradient(90deg,#050505f5 0%,#050505c9 55%,#05050550 100%),linear-gradient(0deg,#050505 0%,transparent 70%)!important}
+.cinema-detail-content{position:relative!important;z-index:1!important;min-height:100%!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;padding:20px!important}
+.cinema-detail-top{display:flex!important;justify-content:space-between!important;align-items:center!important;color:var(--gold)!important;font-weight:900!important;letter-spacing:1px!important}
+.cinema-detail-info{max-width:700px!important;margin:auto 0 8vh!important}
+.cinema-detail-info h1{font-size:clamp(30px,6vw,58px)!important;color:#fff!important;margin:0 0 10px!important}
+.cinema-meta{color:var(--gold)!important}
+.cinema-detail-info p{color:#eee!important;line-height:1.6!important;max-width:600px!important}
+.cinema-detail-actions button{background:var(--gold)!important;color:#111!important}
+.cinema-detail-actions button.secondary{background:#ffffff18!important;color:#fff!important;border:1px solid #ffffff55!important}
+#seriesSeasonArea{background:#111!important;border:1px solid #4b3a1e!important;border-radius:10px!important;padding:12px!important;margin-top:15px!important}
+.series-season-list,.series-episode-panel{background:#171717!important;border:1px solid #44351c!important;border-radius:8px!important;padding:10px!important}
+.series-season-list>strong,.series-episode-panel>strong{color:var(--gold)!important}
+.series-season-buttons button,.series-episode-button{background:#242424!important;color:#fff!important;border:1px solid #4a3a20!important}
+.series-season-buttons button.active,.series-episode-button:focus{background:var(--gold)!important;color:#111!important}
+@media(max-width:800px){
+ #movies .media-content-column .poster-card,#series .media-content-column .poster-card{flex-basis:112px!important}
+ .cinema-detail-content{padding:13px!important}
+ .cinema-detail-info{margin:10vh 0 5vh!important}
+ .series-season-layout{grid-template-columns:95px minmax(0,1fr)!important;gap:7px!important}
+ .series-season-buttons button{padding:8px 5px!important;font-size:11px!important}
+}
+
+/* Lecteurs Films et Séries : plein écran réel, commandes translucides */
+.movie-player-overlay,.series-video-overlay{position:fixed!important;inset:0!important;z-index:10000!important;padding:0!important;background:#000!important}
+.movie-player-dialog,.series-video-dialog{position:relative!important;width:100%!important;height:100%!important;max-width:none!important;display:flex!important;flex-direction:column!important;justify-content:center!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;box-shadow:none!important}
+.movie-player-heading,.series-video-heading{position:absolute!important;z-index:3!important;top:0!important;left:0!important;right:0!important;padding:14px 18px!important;margin:0!important;background:linear-gradient(#000b,transparent)!important}
+.movie-player-heading strong,.series-video-heading strong{color:#fff!important}
+.movie-player-dialog video,.series-video-dialog video{width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;border-radius:0!important;background:#000!important}
+.movie-player-actions,.series-video-controls{position:absolute!important;z-index:3!important;left:0!important;right:0!important;bottom:0!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:8px!important;margin:0!important;padding:18px 12px calc(18px + env(safe-area-inset-bottom))!important;background:linear-gradient(transparent,#000c)!important;backdrop-filter:blur(8px)!important}
+.movie-player-actions button,.series-video-controls button{background:#ffffff20!important;color:#fff!important;border:1px solid #ffffff45!important;border-radius:24px!important}
+.movie-player-actions input,.series-video-controls input{accent-color:var(--gold)!important}
+.movie-player-dialog>p,.series-video-dialog>p{position:absolute!important;left:12px!important;bottom:70px!important;margin:0!important;color:#ddd!important;font-size:12px!important}
+.movie-player-dialog.controls-hidden .movie-player-actions,.movie-player-dialog.controls-hidden .movie-player-heading,.series-video-dialog.controls-hidden .series-video-controls,.series-video-dialog.controls-hidden .series-video-heading{opacity:0!important;pointer-events:none!important}
+@media(max-width:800px){
+ .movie-player-actions,.series-video-controls{gap:5px!important;padding:12px 5px calc(12px + env(safe-area-inset-bottom))!important}
+ .movie-player-actions button,.series-video-controls button{min-width:0!important;padding:8px 9px!important;font-size:12px!important}
+ .movie-player-actions input,.series-video-controls input{width:62px!important}
+}
+
 </style>
 
 </head>
