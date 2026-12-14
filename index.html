@@ -606,6 +606,34 @@ main{max-width:1500px;padding:18px}
  .movie-player-actions,.series-video-controls{gap:5px!important;padding:14px 6px max(12px,env(safe-area-inset-bottom))!important}
 }
 
+
+/* Lecteurs Films et Séries inspirés exactement des deux références fournies */
+.shine-cinema-movie,.shine-cinema-series{position:relative;width:min(100%,1200px)!important;max-width:1200px!important;background:#050505!important;border:0!important;border-radius:0!important;padding:0!important;overflow:hidden!important}
+.shine-cinema-movie .shine-video-frame,.shine-cinema-series .shine-video-frame{position:relative;width:100%;height:min(72vh,680px);min-height:260px;aspect-ratio:16/9;background:#050505}
+.shine-cinema-movie video,.shine-cinema-series video{width:100%!important;height:100%!important;object-fit:contain!important}
+.shine-center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;border:0!important;border-radius:50%!important;background:#ffffff20!important;color:#fff!important;font-size:42px!important;width:76px;height:76px;display:grid;place-items:center}
+.shine-movie-controls,.shine-series-controls{position:absolute;left:0;right:0;bottom:0;padding:22px 3.5% 18px;background:linear-gradient(transparent,rgba(0,0,0,.88));color:#fff}
+.shine-time-row{display:flex;justify-content:space-between;font-size:14px;color:#eee;margin-bottom:7px}
+.shine-seek{display:block;width:100%;accent-color:#e50914;height:5px;margin:0 0 15px}
+.shine-bottom-row,.shine-series-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shine-bottom-row button,.shine-series-bottom button,.shine-series-center button{border:0!important;background:transparent!important;color:#fff!important;font-size:22px!important;padding:7px!important;min-width:34px}
+.shine-transport,.shine-right-tools{display:flex;align-items:center;gap:18px}
+.shine-cinema-movie .shine-volume-control,.shine-cinema-series .shine-volume-control{color:#fff}
+.shine-cinema-movie .shine-volume-control input,.shine-cinema-series .shine-volume-control input{width:90px;accent-color:#fff}
+.shine-series-top{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:20px 26px;background:linear-gradient(#000a,transparent);color:#fff;font-size:20px}
+.shine-series-top button{border:0;background:#ffffff25;color:#fff;border-radius:50%;width:44px;height:44px;font-size:25px}
+.shine-series-center{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:min(18vw,220px);pointer-events:none}
+.shine-series-center button{pointer-events:auto;border:0!important;background:#ffffff20!important;color:#fff!important;border-radius:50%!important;width:64px;height:64px;font-size:30px!important}
+.shine-series-center button small{font-size:12px;display:block}
+.shine-series-center .shine-center-play{position:static;transform:none;width:82px;height:82px;font-size:38px!important}
+.shine-series-controls{z-index:4}
+.shine-series-bottom{flex-wrap:wrap}
+.shine-series-bottom button{font-size:14px!important;white-space:nowrap}
+.shine-player-status{position:absolute;left:12px;bottom:2px;margin:0!important;font-size:11px;color:#aaa;pointer-events:none}
+#moviePlayerDialog:fullscreen,#seriesPlayerDialog:fullscreen{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;display:flex!important;justify-content:center!important;background:#000!important}
+#moviePlayerDialog:fullscreen .shine-video-frame,#seriesPlayerDialog:fullscreen .shine-video-frame{height:100vh!important;max-height:100vh!important}
+@media(max-width:700px){.shine-cinema-movie .shine-video-frame,.shine-cinema-series .shine-video-frame{height:58vh;min-height:220px}.shine-series-top{padding:10px 12px;font-size:15px}.shine-series-center{gap:12vw}.shine-series-center button{width:48px;height:48px;font-size:23px!important}.shine-series-center .shine-center-play{width:62px;height:62px}.shine-movie-controls,.shine-series-controls{padding:16px 12px 12px}.shine-series-bottom{gap:3px}.shine-series-bottom button{font-size:11px!important;padding:4px!important}.shine-series-bottom .shine-volume-control input{width:55px}.shine-transport,.shine-right-tools{gap:7px}}
+
 /* Nouveau lecteur SHINE PLAYER : structure dédiée, indépendante des pages et colonnes */
 .shine-simple-player{background:#050505!important;color:#fff!important;border:1px solid #b88b36!important;border-radius:12px!important;box-shadow:0 12px 36px #0009!important;overflow:hidden!important;padding:0!important;}
 .shine-player-top{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#101010;border-bottom:1px solid #6e5425;color:#f3d58f;}
@@ -716,7 +744,7 @@ main{max-width:1500px;padding:18px}
    </div></div>
  </section>
  <section id="moviePlayerOverlay" class="movie-player-overlay hidden" aria-label="Lecteur de film">
-  <div class="movie-player-dialog shine-simple-player" id="moviePlayerDialog"><div class="shine-player-top"><strong id="moviePlayingTitle">Lecture du film</strong><button id="closeMoviePlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-video-frame"><video id="moviePlayer" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar movie-player-actions"><button id="movieBack10" type="button" aria-label="Reculer de 10 secondes">↶ 10 s</button><button id="movieTogglePlay" type="button">▶ Lecture</button><button id="movieForward10" type="button" aria-label="Avancer de 10 secondes">10 s ↷</button><button id="movieMute" type="button" aria-label="Son">🔊</button><label class="shine-volume-control">Volume <input id="movieVolume" aria-label="Volume du film" type="range" min="0" max="1" step="0.05" value="1"></label><button id="movieFullscreen" type="button">⛶</button></div><p id="moviePlayStatus" class="shine-player-status">Chargement du film...</p></div>
+  <div class="movie-player-dialog shine-simple-player shine-cinema-movie" id="moviePlayerDialog"><div class="shine-video-frame"><video id="moviePlayer" playsinline webkit-playsinline></video><button id="movieTogglePlay" class="shine-center-play" type="button" aria-label="Lecture ou pause">▶</button><div class="shine-movie-controls"><div class="shine-time-row"><span id="movieCurrentTime">0:00</span><span id="movieDuration">0:00</span></div><input id="movieSeek" class="shine-seek" type="range" min="0" max="1000" value="0" aria-label="Position du film"><div class="shine-bottom-row"><label class="shine-volume-control"><span>🔊</span><input id="movieVolume" aria-label="Volume du film" type="range" min="0" max="1" step="0.05" value="1"></label><div class="shine-transport"><button id="movieBack10" type="button" aria-label="Précédent">|◀</button><button id="movieForward10" type="button" aria-label="Suivant">▶|</button></div><div class="shine-right-tools"><button id="movieMute" type="button" aria-label="Son">🔊</button><button id="movieFullscreen" type="button" aria-label="Plein écran">⛶</button><button id="closeMoviePlayer" type="button" aria-label="Fermer">✕</button></div></div></div></div><p id="moviePlayStatus" class="shine-player-status">Chargement du film...</p></div>
  </section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="movieCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUS LES FILMS</div><div id="movieList" class="poster-grid"></div><div class="media-count-footer">TOTAL : <strong id="movieColumnCount">0 film</strong></div></section></div>
@@ -725,7 +753,7 @@ main{max-width:1500px;padding:18px}
   <div id="seriesLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement des séries…</span></div>
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
  <section id="seriesPlayerBox" class="series-video-overlay hidden" aria-label="Lecteur de série">
-  <div class="series-video-dialog shine-simple-player" id="seriesPlayerDialog"><div class="shine-player-top"><strong id="seriesPlayingTitle">Lecture de l’épisode</strong><button id="closeSeriesPlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-video-frame"><video id="seriesPlayer" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar series-video-controls"><button id="seriesBack10" type="button">↶ 10 s</button><button id="seriesTogglePlay" type="button">▶ Lecture</button><button id="seriesForward10" type="button">10 s ↷</button><button id="seriesMute" type="button">🔊</button><label class="shine-volume-control">Volume <input id="seriesVolume" aria-label="Volume de l’épisode" type="range" min="0" max="1" step="0.05" value="1"></label><button id="seriesFullscreen" type="button">⛶</button></div><p id="seriesPlayStatus" class="shine-player-status">Lecteur Séries prêt.</p></div>
+  <div class="series-video-dialog shine-simple-player shine-cinema-series" id="seriesPlayerDialog"><div class="shine-video-frame"><video id="seriesPlayer" playsinline webkit-playsinline></video><div class="shine-series-top"><strong id="seriesPlayingTitle">Lecture de l’épisode</strong><button id="closeSeriesPlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-series-center"><button id="seriesBack10" type="button" aria-label="Reculer de 10 secondes">↶<small>10</small></button><button id="seriesTogglePlay" class="shine-center-play" type="button" aria-label="Lecture ou pause">Ⅱ</button><button id="seriesForward10" type="button" aria-label="Avancer de 10 secondes">↷<small>10</small></button></div><div class="shine-series-controls"><div class="shine-time-row"><span id="seriesCurrentTime">0:00</span><span id="seriesDuration">0:00</span></div><input id="seriesSeek" class="shine-seek" type="range" min="0" max="1000" value="0" aria-label="Position de l’épisode"><div class="shine-series-bottom"><button type="button" class="series-speed" aria-label="Vitesse">◴ Speed (1x)</button><button type="button" class="series-lock" aria-label="Verrouiller">▣ Lock</button><button type="button" class="series-episodes" aria-label="Épisodes">▤ Épisodes</button><button type="button" class="series-audio" aria-label="Audio et sous-titres">CC Audio &amp; Subtitles</button><button type="button" class="series-next" aria-label="Épisode suivant">▷ Next Episode</button><label class="shine-volume-control"><span>🔊</span><input id="seriesVolume" aria-label="Volume de l’épisode" type="range" min="0" max="1" step="0.05" value="1"></label><button id="seriesMute" type="button" aria-label="Son">🔊</button><button id="seriesFullscreen" type="button" aria-label="Plein écran">⛶</button></div></div></div><p id="seriesPlayStatus" class="shine-player-status">Lecteur Séries prêt.</p></div>
  </section>
  <section id="seriesDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails de la série">
   <div class="cinema-detail-backdrop"><img id="seriesDetailPoster" alt="Affiche de la série"></div><div class="cinema-detail-shade"></div>
@@ -1641,6 +1669,12 @@ document.addEventListener("fullscreenchange",()=>{
  video.addEventListener("webkitbeginfullscreen",shineLockLandscape);
  video.addEventListener("webkitendfullscreen",shineUnlockOrientation);
 });
+
+
+function shineFormatTime(value){if(!Number.isFinite(value)||value<0)return "0:00";const m=Math.floor(value/60),sec=Math.floor(value%60);return m+":"+String(sec).padStart(2,"0")}
+function shineBindSeek(videoId,seekId,currentId,durationId){const v=$(videoId),seek=$(seekId);if(!v||!seek)return;const update=()=>{if(Number.isFinite(v.duration)&&v.duration>0){seek.value=String(Math.round(v.currentTime/v.duration*1000));$(currentId).textContent=shineFormatTime(v.currentTime);$(durationId).textContent=shineFormatTime(v.duration)}};v.addEventListener("timeupdate",update);v.addEventListener("loadedmetadata",update);seek.addEventListener("input",()=>{if(Number.isFinite(v.duration)&&v.duration>0)v.currentTime=Number(seek.value)/1000*v.duration})}
+shineBindSeek("moviePlayer","movieSeek","movieCurrentTime","movieDuration");
+shineBindSeek("seriesPlayer","seriesSeek","seriesCurrentTime","seriesDuration");
 
 window.__shineMainReady=true;
 </script>
