@@ -1289,13 +1289,20 @@ function playMedia(item,kind){
   });
   h.attachMedia(v);
  }else if(isHls&&nativeHls){
-  v.src=url;v.load();v.addEventListener("loadedmetadata",startPlayback,{once:true});
+  let started=false;
+  const begin=()=>{if(started)return;started=true;startPlayback()};
+  v.addEventListener("loadedmetadata",begin,{once:true});
+  v.addEventListener("canplay",begin,{once:true});
+  v.src=url;v.load();
  }else if(isHls){
   $(cfg.statusId).textContent="Ce navigateur ne peut pas lire ce flux HLS (moteur HLS indisponible).";
  }else{
+  let started=false;
+  const begin=()=>{if(started)return;started=true;startPlayback()};
+  v.addEventListener("loadedmetadata",begin,{once:true});
+  v.addEventListener("canplay",begin,{once:true});
+  v.addEventListener("loadeddata",()=>{$(cfg.statusId).textContent="Vidéo reçue, démarrage…";},{once:true});
   v.src=url;v.load();
-  v.addEventListener("loadedmetadata",startPlayback,{once:true});
-  v.addEventListener("canplay",()=>{$(cfg.statusId).textContent="Vidéo prête. Appuyez sur Lecture si elle ne démarre pas."},{once:true});
  }
 }
 
