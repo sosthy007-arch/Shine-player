@@ -606,6 +606,35 @@ main{max-width:1500px;padding:18px}
  .movie-player-actions,.series-video-controls{gap:5px!important;padding:14px 6px max(12px,env(safe-area-inset-bottom))!important}
 }
 
+/* Nouveau lecteur SHINE PLAYER : structure dédiée, indépendante des pages et colonnes */
+.shine-simple-player{background:#050505!important;color:#fff!important;border:1px solid #b88b36!important;border-radius:12px!important;box-shadow:0 12px 36px #0009!important;overflow:hidden!important;padding:0!important;}
+.shine-player-top{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#101010;border-bottom:1px solid #6e5425;color:#f3d58f;}
+.shine-player-top strong{font-size:15px;font-weight:700;color:#f3d58f;}
+.shine-player-top button,.shine-player-toolbar button{border:1px solid #8f6c2b!important;background:#171717!important;color:#fff!important;border-radius:8px!important;padding:9px 13px!important;min-height:38px;}
+.shine-video-frame{width:100%;aspect-ratio:16/9;background:#000;display:flex;align-items:center;justify-content:center;}
+.shine-video-frame video{display:block;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;background:#000;border-radius:0!important;}
+.shine-player-toolbar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px;background:#0b0b0b;border-top:1px solid #3d301b;}
+.shine-player-toolbar button{min-width:42px;font-size:13px;}
+.shine-player-toolbar button:active,.shine-player-top button:active{background:#d8ad52!important;color:#111!important;}
+.shine-volume-control{display:flex;align-items:center;gap:7px;color:#d8ad52;font-size:12px;}
+.shine-volume-control input{width:90px;accent-color:#d8ad52;}
+.shine-player-status{margin:0!important;padding:7px 12px 10px!important;color:#c9b783!important;background:#080808;font-size:12px;}
+#livePlayerStage.shine-simple-player{position:relative;isolation:isolate;}
+#livePlayerStage .shine-player-top{position:absolute;top:0;left:0;right:0;z-index:5;background:linear-gradient(#000d,#0005,transparent);border:0;}
+#livePlayerStage .shine-video-frame{aspect-ratio:16/9;}
+#livePlayerStage .shine-player-toolbar{position:absolute;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,#000e);border:0;}
+#livePlayerStage .live-channel-rail{display:none;}
+#livePlayerStage:fullscreen,#livePlayerStage:-webkit-full-screen{width:100vw!important;height:100vh!important;border:0!important;border-radius:0!important;}
+#livePlayerStage:fullscreen .shine-video-frame,#livePlayerStage:-webkit-full-screen .shine-video-frame{width:100%;height:100%;aspect-ratio:auto;}
+#livePlayerStage:fullscreen .shine-player-toolbar,#livePlayerStage:-webkit-full-screen .shine-player-toolbar{bottom:105px;}
+#livePlayerStage:fullscreen .live-channel-rail,#livePlayerStage:-webkit-full-screen .live-channel-rail{display:block!important;position:absolute;left:0;right:0;bottom:0;z-index:6;margin:0;padding:8px 12px;background:linear-gradient(transparent,#000e);}
+#moviePlayerDialog:fullscreen,#seriesPlayerDialog:fullscreen{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;padding:0!important;display:flex!important;flex-direction:column;justify-content:center;background:#000!important;}
+#moviePlayerDialog:fullscreen .shine-video-frame,#seriesPlayerDialog:fullscreen .shine-video-frame{width:100%;height:100%;aspect-ratio:auto;}
+#moviePlayerDialog:fullscreen .shine-video-frame video,#seriesPlayerDialog:fullscreen .shine-video-frame video{width:100%!important;height:100%!important;max-height:100vh!important;object-fit:contain!important;}
+#moviePlayerDialog:fullscreen .shine-player-top,#seriesPlayerDialog:fullscreen .shine-player-top{position:absolute;top:0;left:0;right:0;z-index:8;background:linear-gradient(#000d,transparent);border:0;}
+#moviePlayerDialog:fullscreen .shine-player-toolbar,#seriesPlayerDialog:fullscreen .shine-player-toolbar{position:absolute;bottom:0;left:0;right:0;z-index:8;background:linear-gradient(transparent,#000e);border:0;}
+@media(max-width:600px){.shine-player-toolbar{gap:5px;padding:9px 5px}.shine-player-toolbar button{min-height:35px;padding:7px 8px!important;font-size:12px}.shine-volume-control input{width:62px}.shine-player-top{padding:8px 10px}}
+
 </style>
 
 </head>
@@ -672,7 +701,7 @@ main{max-width:1500px;padding:18px}
  <div class="live-three-columns">
   <aside class="live-category-column"><div class="live-list-title">CATÉGORIES</div><div id="liveCategories" class="live-category-list"></div></aside>
   <section class="live-channel-column"><div class="live-list-title">CHAÎNES <span id="catalogStatus" class="muted"></span></div><input id="liveSearch" placeholder="Rechercher..."><div id="liveList" class="grid live-channel-list"></div><div class="media-count-footer">TOTAL : <strong id="liveColumnCount">0 chaîne</strong></div></section>
-  <section class="live-player-column"><div id="livePlayerStage" tabindex="0"><div class="live-info-overlay"><div><strong id="liveOverlayTitle">Choisissez une chaîne</strong><small id="liveOverlayStatus">TV EN DIRECT</small></div><span class="live-hd-badge">HD</span></div><video id="player" tabindex="0" playsinline webkit-playsinline></video><div class="live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮️</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">⏯️</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭️</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME EN COURS</strong><p class="muted">Le guide détaillé dépend des informations EPG envoyées par votre fournisseur IPTV.</p></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></section>
+  <section class="live-player-column"><div id="livePlayerStage" class="shine-simple-player shine-live-player" tabindex="0"><div class="shine-player-top"><strong id="liveOverlayTitle">Choisissez une chaîne</strong><span id="liveOverlayStatus">TV EN DIRECT</span></div><div class="shine-video-frame"><video id="player" tabindex="0" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">▶ / Ⅱ</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><label class="shine-volume-control">Volume <input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></label></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME EN COURS</strong><p class="muted">Le guide détaillé dépend des informations EPG envoyées par votre fournisseur IPTV.</p></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></section>
  </div>
 </section>
 
@@ -687,12 +716,7 @@ main{max-width:1500px;padding:18px}
    </div></div>
  </section>
  <section id="moviePlayerOverlay" class="movie-player-overlay hidden" aria-label="Lecteur de film">
-  <div class="movie-player-dialog" id="moviePlayerDialog">
-   <div class="movie-player-heading"><strong id="moviePlayingTitle">Lecture du film</strong><button id="closeMoviePlayer" class="secondary" type="button">✕</button></div>
-   <video id="moviePlayer" playsinline webkit-playsinline></video>
-   <div class="movie-player-actions"><button id="movieBack10" class="secondary" type="button">↶ 10 s</button><button id="movieTogglePlay" type="button">▶ Lecture</button><button id="movieForward10" class="secondary" type="button">10 s ↷</button><button id="movieMute" class="secondary" type="button">🔊</button><input id="movieVolume" aria-label="Volume du film" type="range" min="0" max="1" step="0.05" value="1"><button id="movieFullscreen" class="secondary" type="button">⛶ Plein écran</button></div>
-   <p id="moviePlayStatus" class="muted">Chargement du film...</p>
-  </div>
+  <div class="movie-player-dialog shine-simple-player" id="moviePlayerDialog"><div class="shine-player-top"><strong id="moviePlayingTitle">Lecture du film</strong><button id="closeMoviePlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-video-frame"><video id="moviePlayer" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar"><button id="movieBack10" type="button" aria-label="Reculer de 10 secondes">↶ 10 s</button><button id="movieTogglePlay" type="button">▶ Lecture</button><button id="movieForward10" type="button" aria-label="Avancer de 10 secondes">10 s ↷</button><button id="movieMute" type="button" aria-label="Son">🔊</button><label class="shine-volume-control">Volume <input id="movieVolume" aria-label="Volume du film" type="range" min="0" max="1" step="0.05" value="1"></label><button id="movieFullscreen" type="button">⛶</button></div><p id="moviePlayStatus" class="shine-player-status">Chargement du film...</p></div>
  </section>
  <div class="media-columns"><aside class="media-category-column"><div class="media-list-title">CATÉGORIES</div><div id="movieCategories" class="media-category-list"></div></aside>
  <section class="media-content-column"><div class="media-list-title">TOUS LES FILMS</div><div id="movieList" class="poster-grid"></div><div class="media-count-footer">TOTAL : <strong id="movieColumnCount">0 film</strong></div></section></div>
@@ -701,12 +725,7 @@ main{max-width:1500px;padding:18px}
   <div id="seriesLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement des séries…</span></div>
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
  <section id="seriesPlayerBox" class="series-video-overlay hidden" aria-label="Lecteur de série">
-  <div class="series-video-dialog" id="seriesPlayerDialog">
-   <div class="series-video-heading"><strong id="seriesPlayingTitle">Lecture de l'épisode</strong><button id="closeSeriesPlayer" class="secondary" type="button">✕ Fermer</button></div>
-   <video id="seriesPlayer" playsinline webkit-playsinline></video>
-   <div class="series-video-controls"><button id="seriesBack10" type="button">↶ 10 s</button><button id="seriesTogglePlay" type="button">▶ Lecture</button><button id="seriesForward10" type="button">10 s ↷</button><button id="seriesMute" type="button">🔊</button><input id="seriesVolume" aria-label="Volume de l'épisode" type="range" min="0" max="1" step="0.05" value="1"><button id="seriesFullscreen" type="button">⛶ Plein écran</button></div>
-   <p id="seriesPlayStatus" class="muted">Lecteur Séries prêt.</p>
-  </div>
+  <div class="series-video-dialog shine-simple-player" id="seriesPlayerDialog"><div class="shine-player-top"><strong id="seriesPlayingTitle">Lecture de l’épisode</strong><button id="closeSeriesPlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-video-frame"><video id="seriesPlayer" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar"><button id="seriesBack10" type="button">↶ 10 s</button><button id="seriesTogglePlay" type="button">▶ Lecture</button><button id="seriesForward10" type="button">10 s ↷</button><button id="seriesMute" type="button">🔊</button><label class="shine-volume-control">Volume <input id="seriesVolume" aria-label="Volume de l’épisode" type="range" min="0" max="1" step="0.05" value="1"></label><button id="seriesFullscreen" type="button">⛶</button></div><p id="seriesPlayStatus" class="shine-player-status">Lecteur Séries prêt.</p></div>
  </section>
  <section id="seriesDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails de la série">
   <div class="cinema-detail-backdrop"><img id="seriesDetailPoster" alt="Affiche de la série"></div><div class="cinema-detail-shade"></div>
