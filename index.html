@@ -556,6 +556,56 @@ main{max-width:1500px;padding:18px}
 
 
 
+
+/* SHINE PLAYER — lecteur minimal noir et or, limité aux trois lecteurs */
+#livePlayerStage{
+ background:#000!important;border:1px solid #d8ad52!important;border-radius:10px!important;
+ box-shadow:0 0 18px rgba(216,173,82,.12);
+}
+#livePlayerStage .live-info-overlay{
+ padding:12px 14px!important;background:linear-gradient(180deg,rgba(0,0,0,.88),transparent)!important;
+}
+#livePlayerStage .live-info-overlay strong{font-size:clamp(14px,2vw,19px)!important;color:#fff!important}
+#livePlayerStage .live-info-overlay small{color:#d8ad52!important}
+#livePlayerStage .live-hd-badge{border:1px solid #d8ad52!important;color:#d8ad52!important;background:#000b!important}
+#livePlayerStage .live-player-controls{
+ gap:8px!important;padding:14px 10px max(12px,env(safe-area-inset-bottom))!important;
+ background:linear-gradient(0deg,rgba(0,0,0,.96),transparent)!important;
+}
+#livePlayerStage .live-player-controls button,
+.movie-player-heading button,.series-video-heading button,
+.movie-player-actions button,.series-video-controls button{
+ min-width:38px!important;min-height:38px!important;padding:8px 11px!important;
+ color:#fff!important;background:rgba(12,12,12,.82)!important;
+ border:1px solid rgba(216,173,82,.75)!important;border-radius:50px!important;
+}
+#livePlayerStage .live-player-controls input[type=range],
+.movie-player-actions input[type=range],.series-video-controls input[type=range]{
+ accent-color:#d8ad52!important;
+}
+.movie-player-overlay,.series-video-overlay{background:#000!important}
+.movie-player-dialog,.series-video-dialog{background:#000!important}
+.movie-player-heading,.series-video-heading{
+ padding:14px 16px!important;background:linear-gradient(180deg,rgba(0,0,0,.9),transparent)!important;
+}
+.movie-player-heading strong,.series-video-heading strong{
+ color:#fff!important;font-size:16px!important;letter-spacing:.2px;
+}
+.movie-player-actions,.series-video-controls{
+ gap:8px!important;padding:18px 12px max(16px,env(safe-area-inset-bottom))!important;
+ background:linear-gradient(0deg,rgba(0,0,0,.96),transparent)!important;
+}
+#moviePlayStatus,#seriesPlayStatus{color:#d8ad52!important}
+#moviePlayerDialog:fullscreen,#seriesPlayerDialog:fullscreen{
+ background:#000!important;
+}
+@media(max-width:700px){
+ #livePlayerStage .live-player-controls{gap:5px!important;padding:12px 6px max(10px,env(safe-area-inset-bottom))!important}
+ #livePlayerStage .live-player-controls button,
+ .movie-player-actions button,.series-video-controls button{min-width:34px!important;min-height:35px!important;padding:7px 8px!important}
+ .movie-player-actions,.series-video-controls{gap:5px!important;padding:14px 6px max(12px,env(safe-area-inset-bottom))!important}
+}
+
 </style>
 
 </head>
