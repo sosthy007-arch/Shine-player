@@ -1264,6 +1264,7 @@ function playMedia(item,kind){
  v.removeAttribute("src");try{v.srcObject=null}catch(e){}
  v.controls=false;v.muted=false;v.volume=Number($(kind==="movie"?"movieVolume":"seriesVolume").value||1);
  v.load();
+ const url=String(item.url).trim();
  $(cfg.titleId).textContent=item.name||"Lecture";
  $(cfg.statusId).textContent="Préparation du flux vidéo…";
  if(kind==="movie")console.info("SHINE movie: lecteur vidéo initialisé",url);
@@ -1272,7 +1273,6 @@ function playMedia(item,kind){
  v.onstalled=()=>{$(cfg.statusId).textContent="Le flux tarde à répondre…";};
  v.onended=()=>{$(cfg.statusId).textContent="Lecture terminée.";};
  v.onerror=()=>{$(cfg.statusId).textContent="Échec vidéo (code "+(v.error?v.error.code:"inconnu")+"). Le flux est inaccessible ou son format n'est pas pris en charge."};
- const url=String(item.url).trim();
  const isHls=/\.m3u8(?:$|[?#])/i.test(url);
  const nativeHls=v.canPlayType("application/vnd.apple.mpegurl")||v.canPlayType("application/x-mpegURL");
  const startPlayback=()=>v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours…"}).catch(err=>{
