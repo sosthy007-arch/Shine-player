@@ -1250,8 +1250,8 @@ function playMedia(item,kind){
  const cfg=mediaPlayers[kind];
  if(!cfg||!item||!item.url){if(cfg)$(cfg.statusId).textContent="Adresse vidéo absente pour ce contenu.";return}
  if(kind==="movie")$("moviePlayStatus").textContent="Ouverture du lecteur…";
- stopLivePlayback();
- stopMediaPlayback(kind==="movie"?"series":"movie");
+ try{stopLivePlayback()}catch(cleanupError){console.warn("SHINE movie: arrêt TV ignoré",cleanupError)}
+ try{stopMediaPlayback(kind==="movie"?"series":"movie")}catch(cleanupError){console.warn("SHINE movie: arrêt autre lecteur ignoré",cleanupError)}
  if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");
  else{
   const box=$("seriesPlayerBox"),dialog=$("seriesPlayerDialog");
@@ -1266,6 +1266,7 @@ function playMedia(item,kind){
  v.load();
  $(cfg.titleId).textContent=item.name||"Lecture";
  $(cfg.statusId).textContent="Préparation du flux vidéo…";
+ if(kind==="movie")console.info("SHINE movie: lecteur vidéo initialisé",url);
  v.onplaying=()=>{$(cfg.statusId).textContent="Lecture en cours.";};
  v.onwaiting=()=>{$(cfg.statusId).textContent="Mise en mémoire tampon…";};
  v.onstalled=()=>{$(cfg.statusId).textContent="Le flux tarde à répondre…";};
