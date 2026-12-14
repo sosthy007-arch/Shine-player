@@ -1247,45 +1247,58 @@ function play(item){
 }
 const mediaPlayers={movie:{hls:null,videoId:"moviePlayer",titleId:"moviePlayingTitle",statusId:"moviePlayStatus"},series:{hls:null,videoId:"seriesPlayer",titleId:"seriesPlayingTitle",statusId:"seriesPlayStatus"}};
 function playMedia(item,kind){
- const cfg=mediaPlayers[kind];if(!cfg||!item||!item.url)return;
+ const cfg=mediaPlayers[kind];
+ if(!cfg||!item||!item.url){if(cfg)$(cfg.statusId).textContent="Adresse vidéo absente pour ce contenu.";return}
  stopLivePlayback();
  stopMediaPlayback(kind==="movie"?"series":"movie");
- if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");else{
+ if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");
+ else{
   const box=$("seriesPlayerBox"),dialog=$("seriesPlayerDialog");
   box.classList.remove("hidden");dialog.classList.add("cinema-mode");dialog.classList.remove("controls-hidden");
   showSeriesControls();
  }
- const v=$(cfg.videoId);if(cfg.hls){cfg.hls.destroy();cfg.hls=null}
- v.controls=false;v.muted=false;v.volume=Number($(kind==="movie"?"movieVolume":"seriesVolume").value);
- const dialog=$(kind==="movie"?"moviePlayerDialog":"seriesPlayerDialog");
- if(kind==="movie")$("moviePlayerOverlay").classList.remove("hidden");
- if(dialog&&dialog.requestFullscreen){try{const fs=dialog.requestFullscreen();if(fs&&fs.catch)fs.catch(()=>{$(cfg.statusId).textContent="Le plein écran automatique est refusé par le navigateur. Utilisez le bouton ⛶.";});}catch(e){$(cfg.statusId).textContent="Utilisez le bouton ⛶ pour passer en plein écran.";}}
- v.onerror=null;v.pause();v.removeAttribute("src");v.load();
+ const v=$(cfg.videoId);
+ if(cfg.hls){try{cfg.hls.destroy()}catch(e){}cfg.hls=null}
+ v.pause();v.onerror=null;v.onplaying=null;v.onwaiting=null;v.onstalled=null;v.onended=null;
+ v.removeAttribute("src");try{v.srcObject=null}catch(e){}
+ v.controls=false;v.muted=false;v.volume=Number($(kind==="movie"?"movieVolume":"seriesVolume").value||1);
+ v.load();
  $(cfg.titleId).textContent=item.name||"Lecture";
- $(cfg.statusId).textContent="Chargement du contenu...";
- v.onerror=()=>{$(cfg.statusId).textContent="Lecture impossible : flux inaccessible, format non pris en charge ou accès refusé par le fournisseur."};
+ $(cfg.statusId).textContent="Préparation du flux vidéo…";
  v.onplaying=()=>{$(cfg.statusId).textContent="Lecture en cours.";};
  v.onwaiting=()=>{$(cfg.statusId).textContent="Mise en mémoire tampon…";};
- v.onstalled=()=>{$(cfg.statusId).textContent="Connexion interrompue : attente du flux…";};
+ v.onstalled=()=>{$(cfg.statusId).textContent="Le flux tarde à répondre…";};
  v.onended=()=>{$(cfg.statusId).textContent="Lecture terminée.";};
- const isHls=/\.m3u8($|[?#])/i.test(item.url);
+ v.onerror=()=>{$(cfg.statusId).textContent="Échec vidéo (code "+(v.error?v.error.code:"inconnu")+"). Le flux est inaccessible ou son format n'est pas pris en charge."};
+ const url=String(item.url).trim();
+ const isHls=/\.m3u8(?:$|[?#])/i.test(url);
+ const nativeHls=v.canPlayType("application/vnd.apple.mpegurl")||v.canPlayType("application/x-mpegURL");
+ const startPlayback=()=>v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours…"}).catch(err=>{
+  $(cfg.statusId).textContent=err&&err.name==="NotAllowedError"?"Appuyez sur Lecture pour démarrer le film.":"Le film ne démarre pas : "+(err&&err.message?err.message:"lecture refusée")+".";
+ });
  if(isHls&&window.Hls&&Hls.isSupported()){
-  cfg.hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30,maxMaxBufferLength:60,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:5,fragLoadingMaxRetry:6});
-  let recoveredMedia=false,networkRetries=0;
-  cfg.hls.loadSource(item.url);cfg.hls.attachMedia(v);
-  cfg.hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours."}).catch(()=>{$(cfg.statusId).textContent="Flux chargé. Appuyez sur Lecture."}));
-  cfg.hls.on(Hls.Events.ERROR,(_,d)=>{
+  const h=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30,maxMaxBufferLength:60,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:5,fragLoadingMaxRetry:6});
+  cfg.hls=h;let recovered=false,retries=0;
+  h.on(Hls.Events.MEDIA_ATTACHED,()=>{h.loadSource(url);});
+  h.on(Hls.Events.MANIFEST_PARSED,()=>{startPlayback()});
+  h.on(Hls.Events.ERROR,(_,d)=>{
    if(!d.fatal)return;
-   if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!recoveredMedia){recoveredMedia=true;cfg.hls.recoverMediaError();return;}
-   if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&networkRetries<2){networkRetries++;cfg.hls.startLoad();$(cfg.statusId).textContent="Réseau interrompu : nouvelle tentative "+networkRetries+"/2…";return;}
-   $(cfg.statusId).textContent="Erreur de lecture : "+d.details+(d.response&&d.response.code?" · HTTP "+d.response.code:"")+". Vérifiez le flux ou le fournisseur.";
+   if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!recovered){recovered=true;h.recoverMediaError();return}
+   if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&retries<2){retries++;$(cfg.statusId).textContent="Nouvelle tentative de connexion "+retries+"/2…";h.startLoad();return}
+   $(cfg.statusId).textContent="Erreur du flux HLS : "+(d.details||d.type)+(d.response&&d.response.code?" · HTTP "+d.response.code:"")+".";
   });
+  h.attachMedia(v);
+ }else if(isHls&&nativeHls){
+  v.src=url;v.load();v.addEventListener("loadedmetadata",startPlayback,{once:true});
+ }else if(isHls){
+  $(cfg.statusId).textContent="Ce navigateur ne peut pas lire ce flux HLS (moteur HLS indisponible).";
  }else{
-  v.src=item.url;
-  v.load();
-  v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours."}).catch(()=>{$(cfg.statusId).textContent="Flux chargé. Appuyez sur Lecture."});
+  v.src=url;v.load();
+  v.addEventListener("loadedmetadata",startPlayback,{once:true});
+  v.addEventListener("canplay",()=>{$(cfg.statusId).textContent="Vidéo prête. Appuyez sur Lecture si elle ne démarre pas."},{once:true});
  }
 }
+
 function isFavorite(item){return favorites.some(x=>(x.url&&item.url&&x.url===item.url)||(!x.url&&x.id&&item.id&&String(x.id)===String(item.id)))}
 function toggleFavorite(item){
  if(isFavorite(item))favorites=favorites.filter(x=>!((x.url&&item.url&&x.url===item.url)||(!x.url&&x.id&&item.id&&String(x.id)===String(item.id))));
