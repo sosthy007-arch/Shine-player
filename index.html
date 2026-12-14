@@ -608,6 +608,32 @@ main{max-width:1500px;padding:18px}
 
 
 
+
+/* Correction tactile et dimensionnement du lecteur Séries */
+.shine-cinema-series{width:min(94vw,1040px)!important;max-width:1040px!important;margin:0 auto!important}
+.shine-cinema-series .shine-video-frame{height:min(62vh,560px)!important;min-height:230px!important;max-height:560px!important;margin:0 auto}
+.shine-cinema-series .shine-series-controls{left:4%!important;right:4%!important;width:92%!important;bottom:12px!important;padding:12px 18px 10px!important;border-radius:10px!important;background:linear-gradient(transparent,rgba(0,0,0,.82))!important}
+.shine-cinema-series .shine-seek{width:100%!important;height:4px!important;margin:0 auto 9px!important;touch-action:pan-x!important}
+.shine-cinema-series .shine-time-row{font-size:12px!important;margin-bottom:4px!important}
+.shine-cinema-series .shine-series-bottom{gap:5px!important;justify-content:space-between!important}
+.shine-cinema-series .shine-series-bottom button{font-size:12px!important;padding:5px!important;min-width:28px!important;min-height:32px!important}
+.shine-cinema-series .shine-series-center{z-index:8!important;pointer-events:none!important}
+.shine-cinema-series .shine-series-center button{pointer-events:auto!important;touch-action:manipulation!important}
+.shine-cinema-series .shine-series-top{z-index:9!important;pointer-events:auto!important}
+.shine-cinema-series .shine-series-controls{z-index:9!important;pointer-events:auto!important}
+.shine-cinema-series button,.shine-cinema-series input{touch-action:manipulation}
+#seriesPlayerDialog:fullscreen{width:100vw!important;height:100vh!important;max-width:none!important;margin:0!important}
+#seriesPlayerDialog:fullscreen .shine-video-frame{width:100vw!important;height:100vh!important;max-height:none!important}
+#seriesPlayerDialog:fullscreen .shine-series-controls{left:3%!important;right:3%!important;width:94%!important;bottom:10px!important}
+@media(max-width:700px){
+ .shine-cinema-series{width:96vw!important;max-width:96vw!important}
+ .shine-cinema-series .shine-video-frame{height:52vh!important;min-height:210px!important;max-height:420px!important}
+ .shine-cinema-series .shine-series-controls{left:2%!important;right:2%!important;width:96%!important;padding:8px 9px 7px!important;bottom:6px!important}
+ .shine-cinema-series .shine-series-bottom{flex-wrap:wrap!important;justify-content:center!important}
+ .shine-cinema-series .shine-series-bottom button{font-size:10px!important;padding:3px!important;min-height:28px!important}
+ .shine-cinema-series .shine-series-center{gap:10vw!important}
+}
+
 /* Ajustements finaux des lecteurs Films et Séries */
 .shine-cinema-movie .shine-video-frame,.shine-cinema-series .shine-video-frame{position:relative;overflow:hidden;background:#000}
 .shine-cinema-movie .shine-center-play{border:0!important;color:#fff!important;background:rgba(0,0,0,.28)!important;text-shadow:0 2px 8px #000}
@@ -1708,6 +1734,26 @@ $("moviePlayer").addEventListener("pause",()=>{const b=$("movieTogglePlay");b.te
 $("closeMoviePlayer").addEventListener("click",()=>{if(movieControlsTimer)clearTimeout(movieControlsTimer)});
 $("movieFullscreen").onclick=async()=>{const box=$("moviePlayerDialog");try{if(document.fullscreenElement)await document.exitFullscreen();else if(box.requestFullscreen){await box.requestFullscreen();await shineLockLandscape()}}catch(e){$("moviePlayStatus").textContent="Utilisez le plein écran du navigateur si nécessaire."}};
 $("seriesFullscreen").onclick=async()=>{const box=$("seriesPlayerDialog");try{if(document.fullscreenElement)await document.exitFullscreen();else if(box.requestFullscreen){await box.requestFullscreen();await shineLockLandscape()}}catch(e){$("seriesPlayStatus").textContent="Utilisez le plein écran du navigateur si nécessaire."}};
+
+
+/* Liaison explicite des commandes tactiles du lecteur Séries */
+(()=>{
+ const v=$("seriesPlayer"),box=$("seriesPlayerDialog"),seek=$("seriesSeek");
+ if(!v||!box)return;
+ $("seriesBack10").onclick=e=>{e.preventDefault();e.stopPropagation();if(Number.isFinite(v.duration))v.currentTime=Math.max(0,v.currentTime-10)};
+ $("seriesForward10").onclick=e=>{e.preventDefault();e.stopPropagation();if(Number.isFinite(v.duration))v.currentTime=Math.min(v.duration,v.currentTime+10)};
+ $("seriesTogglePlay").onclick=e=>{e.preventDefault();e.stopPropagation();if(v.paused)v.play().catch(()=>{});else v.pause()};
+ $("seriesMute").onclick=e=>{e.preventDefault();e.stopPropagation();v.muted=!v.muted;$("seriesMute").textContent=v.muted?"🔇":"🔊"};
+ $("seriesVolume").oninput=e=>{v.volume=Number(e.target.value);v.muted=v.volume===0};
+ if(seek){seek.oninput=()=>{if(Number.isFinite(v.duration)&&v.duration>0)v.currentTime=Number(seek.value)/1000*v.duration}}
+ $("seriesFullscreen").onclick=async e=>{e.preventDefault();e.stopPropagation();try{if(document.fullscreenElement)await document.exitFullscreen();else{await box.requestFullscreen();await shineLockLandscape()}}catch(err){$("seriesPlayStatus").textContent="Le plein écran n'est pas disponible dans ce navigateur."}};
+ const speed=box.querySelector(".series-speed");
+ if(speed)speed.onclick=()=>{const rates=[1,1.25,1.5,2,0.75];const next=rates[(rates.indexOf(v.playbackRate)+1)%rates.length];v.playbackRate=next;speed.textContent="◴ Speed ("+next+"x)"};
+ const lock=box.querySelector(".series-lock");
+ if(lock)lock.onclick=()=>{box.classList.toggle("series-controls-locked");lock.textContent=box.classList.contains("series-controls-locked")?"🔒 Déverrouiller":"▣ Lock"};
+ const update=()=>{if(Number.isFinite(v.duration)&&v.duration>0){$("seriesCurrentTime").textContent=shineFormatTime(v.currentTime);$("seriesDuration").textContent=shineFormatTime(v.duration);if(seek&&!seek.matches(":active"))seek.value=String(Math.round(v.currentTime/v.duration*1000))}};
+ v.addEventListener("timeupdate",update);v.addEventListener("loadedmetadata",update);
+})();
 
 window.__shineMainReady=true;
 </script>
