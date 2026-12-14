@@ -710,7 +710,7 @@ main{max-width:1500px;padding:18px}
 <body>
 <header>
  <div class="logo">SHINE <span>PLAYER</span></div>
- <button class="secondary" id="settingsQuick" aria-label="Paramètres">⚙</button>
+ <div style="display:flex;gap:8px"><button class="secondary" id="homeButton" data-go="home" aria-label="Accueil">⌂ Accueil</button><button class="secondary" id="settingsQuick" aria-label="Paramètres">⚙</button></div>
 </header>
 
 <main>
@@ -721,7 +721,7 @@ main{max-width:1500px;padding:18px}
    <button class="dash-icon" id="openXtream" title="Connexion Xtream">⌁</button>
    <button class="dash-icon" id="openM3u" title="Playlist M3U">▣</button>
    <button class="dash-icon" id="heroConnect" title="Changer de playlist">↻</button>
-   <button class="dash-icon" id="settingsQuick" title="Paramètres">⚙</button>
+   <button class="dash-icon" id="dashSettings" data-go="settings" title="Paramètres">⚙</button>
   </div>
  </div>
  <div class="dashboard-tiles">
@@ -851,7 +851,7 @@ document.addEventListener("click",function(event){
  if(!button)return;
  const routes={
   openXtream:"xtream",openM3u:"m3u",openPlaylistTile:"xtream",heroConnect:"xtream",
-  settingsQuick:"settings",settingsLive:"settings",heroPremium:"payment",homeBrowse:"live",
+  settingsQuick:"settings",dashSettings:"settings",settingsLive:"settings",heroPremium:"payment",homeBrowse:"live",
   cancelXtream:"home",cancelM3u:"home"
  };
  let target=button.dataset.go||button.dataset.page||routes[button.id];
@@ -1108,11 +1108,12 @@ function streamProxyEndpoint(streamId,kind="live",ext="ts"){
 $("connectXtream").onclick=async()=>{
  server=$("server").value.trim().replace(/\/+$/,"");credentials={username:$("username").value.trim(),password:$("password").value};
  if(!safeUrl(server)||!credentials.username||!credentials.password){$("xtreamStatus").textContent="Vérifiez l'adresse du serveur et vos identifiants.";return}
+ const forceRefresh=window.shineForceRefresh===true;window.shineForceRefresh=false;
  $("connectXtream").disabled=true;$("xtreamStatus").textContent="Vérification du compte...";
  try{
   const auth=await xtreamRequest("");if(!auth.user_info||Number(auth.user_info.auth)!==1)throw Error("Identifiants refusés");
   const cachedOwner=read("catalog_owner",null);
-  const cacheReady=cachedOwner===catalogOwnerKey()&&channels.length>0&&movies.length>0&&series.length>0&&allLiveCategories.length>0&&allMovieCategories.length>0&&allSeriesCategories.length>0;
+  const cacheReady=!forceRefresh&&cachedOwner===catalogOwnerKey()&&channels.length>0&&movies.length>0&&series.length>0&&allLiveCategories.length>0&&allMovieCategories.length>0&&allSeriesCategories.length>0;
   if(cacheReady){
    save("xtream",{server,credentials});
    $("xtream").classList.add("hidden");page("home");renderAll();
@@ -1124,6 +1125,11 @@ $("connectXtream").onclick=async()=>{
   }
   const safeCategories=async action=>{const data=await xtreamRequest(action);if(!Array.isArray(data))throw Error("Catégories IPTV invalides ("+action+").");return data;};
   const [liveCats,vodCats,seriesCats]=await Promise.all([safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")]);
+  // Repartir d'un catalogue vide : les contenus d'un autre compte ne doivent pas rester.
+  const accountKey=catalogOwnerKey(),sameAccount=read("catalog_account",cachedOwner)===accountKey;
+  const previous={channels,movies,series};
+  channels=[];movies=[];series=[];
+  save("catalog_account",accountKey);save("catalog_owner",null);
   $("xtream").classList.add("hidden");page("home");
   const tileKey={Live:"live",Movie:"movies",Series:"series"};window.shineCatalogLoading={Live:true,Movie:true,Series:true};
   const setTile=(key,on)=>{const t=document.querySelector('.dash-tile[data-go="'+tileKey[key]+'"]');if(t){t.dataset.catalogLoading=String(on);t.classList.toggle("is-loading",on);}};
@@ -1166,14 +1172,17 @@ $("connectXtream").onclick=async()=>{
   };
   const finish=(key,failures,count,label)=>{window.shineCatalogLoading[key]=false;setTile(key,false);const id={Live:"liveLoading",Movie:"moviesLoading",Series:"seriesLoading"}[key],el=$(id);if(el){el.classList.add("hidden");el.style.display="none";}progress(key,failures.length?"Terminé avec erreurs":"Terminé",count+" "+label);renderAll();};
   const liveFailures=await fetchCatalog("get_live_streams",liveCats,"Live",part=>{const mapped=part.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:ln.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||"",sourceId:String(x.stream_id??"")}));uniqueAppend(channels,mapped,x=>x.sourceId||x.url);save("channels",channels);renderAll("live");});
-  save("xtream",{server,credentials});window.shineLiveFailures=liveFailures;finish("Live",liveFailures,channels.length,"chaînes");
+  save("xtream",{server,credentials});if(sameAccount&&liveFailures.length){uniqueAppend(channels,previous.channels,x=>x.sourceId||x.url);save("channels",channels);}
+  window.shineLiveFailures=liveFailures;finish("Live",liveFailures,channels.length,"chaînes");
   const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});uniqueAppend(movies,mapped,x=>String(x.id));save("movies",movies);renderAll("movies");});
+  if(sameAccount&&movieFailures.length){uniqueAppend(movies,previous.movies,x=>String(x.id));save("movies",movies);}
   window.shineMovieFailures=movieFailures;finish("Movie",movieFailures,movies.length,"films");
   const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));uniqueAppend(series,mapped,x=>String(x.id));save("series",series);renderAll("series");});
+  if(sameAccount&&seriesFailures.length){uniqueAppend(series,previous.series,x=>String(x.id));save("series",series);}
   window.shineSeriesFailures=seriesFailures;finish("Series",seriesFailures,series.length,"séries");
   if(!liveFailures.length&&!movieFailures.length&&!seriesFailures.length&&channels.length&&movies.length&&series.length)save("catalog_owner",catalogOwnerKey());
   $("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
- }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur."}
+ }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur.";if(forceRefresh)message($("xtreamStatus").textContent)}
  finally{$("connectXtream").disabled=false}
 };
 
@@ -1265,7 +1274,7 @@ function playMedia(item,kind){
  v.controls=false;v.muted=false;v.volume=Number($(kind==="movie"?"movieVolume":"seriesVolume").value||1);
  v.load();
  const url=String(item.url).trim();
- $(cfg.titleId).textContent=item.name||"Lecture";
+ const titleEl=$(cfg.titleId);if(titleEl)titleEl.textContent=item.name||"Lecture";
  $(cfg.statusId).textContent="Préparation du flux vidéo…";
  if(kind==="movie")console.info("SHINE movie: lecteur vidéo initialisé",url);
  v.onplaying=()=>{$(cfg.statusId).textContent="Lecture en cours.";};
@@ -1328,6 +1337,7 @@ function mediaPosterCandidates(item){
  const values=[item.logo,item.cover_big,item.movie_image,item.cover,item.backdrop_path,item.poster,...(Array.isArray(item.posterFallbacks)?item.posterFallbacks:[])];
  return [...new Set(values.filter(value=>typeof value==="string"&&/^https?:\/\//i.test(value.trim())).map(value=>value.trim()))];
 }
+function itemType(item){return !item.url?"Série":item.extension!==undefined?"Film":"TV"}
 function card(item,type){
  const wrap=document.createElement("div");wrap.className="poster-card";
  const candidates=mediaPosterCandidates(item);
@@ -1346,7 +1356,7 @@ function card(item,type){
  wrap.appendChild(details);
  if(type==="TV"){
   const b=document.createElement("button");b.className="secondary";b.textContent="Regarder";b.onclick=()=>{play(item);page("live")};wrap.appendChild(b);
- }else{wrap.style.cursor="pointer";wrap.setAttribute("role","button");wrap.setAttribute("tabindex","0");wrap.onclick=()=>{if(type==="Film")openMovieDetails(item);else if(item.id)openSeries(item)};wrap.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();wrap.click()}}}
+ }else{wrap.style.cursor="pointer";wrap.setAttribute("role","button");wrap.setAttribute("tabindex","0");wrap.onclick=()=>{const target=type==="Film"?"movies":"series";if($(target).classList.contains("hidden"))page(target);if(type==="Film")openMovieDetails(item);else if(item.id)openSeries(item)};wrap.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();wrap.click()}}}
  const fav=document.createElement("button");fav.className="secondary";fav.textContent=isFavorite(item)?"★":"☆";fav.setAttribute("aria-label","Favoris");fav.onclick=e=>{e.stopPropagation();toggleFavorite(item)};wrap.appendChild(fav);
  return wrap;
 }
@@ -1446,7 +1456,7 @@ function renderAll(scope){
   const home=$("homeContent");home.innerHTML="";
   const picks=[...channels.slice(0,4),...movies.slice(0,2),...series.slice(0,2)];
   if(!picks.length){home.innerHTML='<p class="muted">Connectez une playlist pour afficher vos contenus ici.</p>'}
-  else picks.slice(0,6).forEach(x=>home.appendChild(card(x,x.url?(channels.includes(x)?"TV":"Film"):"Série")));
+  else picks.slice(0,6).forEach(x=>home.appendChild(card(x,itemType(x))));
  }
 }
 let activeMovieItem=null,activeSeriesItem=null,activeSeriesSeasons={};
@@ -1596,7 +1606,7 @@ $("liveSearch").oninput=renderAll;$("movieSearch").oninput=renderAll;$("seriesSe
 function renderFavorites(){
  const root=$("favoriteList");root.innerHTML="";
  if(!favorites.length){root.textContent="Aucun favori enregistré.";return}
- favorites.forEach(x=>root.appendChild(card(x,x.url?"TV":"Série")));
+ favorites.forEach(x=>root.appendChild(card(x,itemType(x))));
 }
 $("logout").onclick=()=>{
  if(!confirm("Déconnecter ce compte de cet appareil ?"))return;
@@ -1612,13 +1622,13 @@ $("removePlaylist").onclick=async()=>{
  allLiveCategories=[];allMovieCategories=[];allSeriesCategories=[];
  activeCategory="Toutes";activeMovieCategory="Toutes";activeSeriesCategory="Toutes";currentLiveItem=null;
  // Supprimer les caches locaux : sans cela, les anciennes catégories réapparaissent au prochain démarrage.
- const storedKeys=["shine_channels","shine_movies","shine_series","shine_favorites","shine_xtream","shine_live_categories","shine_movie_categories","shine_series_categories","shine_catalog_owner"];
+ const storedKeys=["shine_channels","shine_movies","shine_series","shine_favorites","shine_xtream","shine_live_categories","shine_movie_categories","shine_series_categories","shine_catalog_owner","shine_catalog_account"];
  storedKeys.forEach(key=>localStorage.removeItem(key));
  try{
   const db=await shineDBPromise;
   await new Promise((resolve,reject)=>{
    const tx=db.transaction("catalogs","readwrite"),store=tx.objectStore("catalogs");
-   ["channels","movies","series","favorites","xtream","live_categories","movie_categories","series_categories","catalog_owner"].forEach(key=>store.delete("shine_"+key));
+   ["channels","movies","series","favorites","xtream","live_categories","movie_categories","series_categories","catalog_owner","catalog_account"].forEach(key=>store.delete("shine_"+key));
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error("Suppression du cache impossible"));tx.onabort=()=>reject(tx.error||Error("Suppression du cache annulée"));
   });
  }catch(error){console.warn("Nettoyage du cache SHINE PLAYER :",error);}
@@ -1670,7 +1680,9 @@ document.addEventListener("keydown",e=>{
 });
 $("retryCatalogs").onclick=()=>{
  if(!credentials){message("Reconnectez votre compte Xtream pour recharger les catalogues.");page("home");openConnection();return;}
- $("catalogStatus").textContent="Nouvelle tentative de chargement de tous les catalogues…";
+ if($("connectXtream").disabled){message("Un chargement est déjà en cours.");return;}
+ $("catalogStatus").textContent="Actualisation de tous les catalogues…";
+ window.shineForceRefresh=true;
  $("connectXtream").click();
 };
 
