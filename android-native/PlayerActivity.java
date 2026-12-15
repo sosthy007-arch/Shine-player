@@ -1,0 +1,274 @@
+package com.shineplayer.app;
+
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
+
+/**
+ * Lecteur plein écran basé sur ExoPlayer (Media3) : MKV, MPEG-TS, HLS, HEVC, AC3/EAC3.
+ * Renvoie à la page web soit rien (fermeture normale), soit "error", soit "action" (next/prev).
+ */
+@UnstableApi
+public class PlayerActivity extends AppCompatActivity {
+
+    private ExoPlayer player;
+    private PlayerView playerView;
+    private TextView statusView;
+    private LinearLayout topBar;
+    private String[] urls;
+    private int urlIndex = 0;
+    private int retries = 0;
+    private boolean live;
+    private boolean finished = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        urls = getIntent().getStringArrayExtra("urls");
+        String title = getIntent().getStringExtra("title");
+        live = getIntent().getBooleanExtra("live", false);
+        if (urls == null || urls.length == 0) {
+            close("Aucune adresse de lecture.", null);
+            return;
+        }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+
+        playerView = new PlayerView(this);
+        playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
+        playerView.setShowNextButton(false);
+        playerView.setShowPreviousButton(false);
+        playerView.setControllerShowTimeoutMs(4000);
+        root.addView(playerView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setBackgroundColor(0x99000000);
+        int pad = dp(10);
+        topBar.setPadding(pad, pad, pad, pad);
+
+        Button back = makeButton("✕");
+        back.setOnClickListener(v -> close(null, null));
+        topBar.addView(back);
+
+        TextView titleView = new TextView(this);
+        titleView.setText(title == null ? "" : title);
+        titleView.setTextColor(Color.WHITE);
+        titleView.setTextSize(16);
+        titleView.setSingleLine(true);
+        titleView.setPadding(dp(12), 0, dp(12), 0);
+        topBar.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (live) {
+            Button prev = makeButton("⏮");
+            prev.setOnClickListener(v -> close(null, "prev"));
+            Button next = makeButton("⏭");
+            next.setOnClickListener(v -> close(null, "next"));
+            topBar.addView(prev);
+            topBar.addView(next);
+        }
+        root.addView(topBar, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+
+        playerView.setControllerVisibilityListener(new PlayerView.ControllerVisibilityListener() {
+            @Override
+            public void onVisibilityChanged(int visibility) {
+                topBar.setVisibility(visibility == View.VISIBLE ? View.VISIBLE : View.GONE);
+            }
+        });
+
+        statusView = new TextView(this);
+        statusView.setTextColor(Color.WHITE);
+        statusView.setTextSize(15);
+        statusView.setGravity(Gravity.CENTER);
+        statusView.setBackgroundColor(0x88000000);
+        statusView.setPadding(dp(14), dp(8), dp(14), dp(8));
+        statusView.setText("Connexion au flux…");
+        FrameLayout.LayoutParams statusParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        statusParams.bottomMargin = dp(90);
+        root.addView(statusView, statusParams);
+
+        setContentView(root);
+        hideSystemBars();
+        initPlayer();
+    }
+
+    private Button makeButton(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextColor(Color.WHITE);
+        b.setBackgroundColor(0x44FFFFFF);
+        b.setMinWidth(dp(48));
+        b.setMinimumWidth(dp(48));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.leftMargin = dp(6);
+        b.setLayoutParams(p);
+        return b;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void hideSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (c != null) {
+            c.hide(WindowInsetsCompat.Type.systemBars());
+            c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
+    }
+
+    private void initPlayer() {
+        // Beaucoup de panels IPTV refusent les User-Agent inconnus et redirigent http -> https.
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setUserAgent("VLC/3.0.20 LibVLC/3.0.20")
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15000)
+                .setReadTimeoutMs(20000);
+        DefaultExtractorsFactory extractors = new DefaultExtractorsFactory()
+                .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
+                        | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
+        player = new ExoPlayer.Builder(this, renderers)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(http, extractors))
+                .setHandleAudioBecomingNoisy(true)
+                .build();
+        playerView.setPlayer(player);
+        player.addListener(new Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_READY) {
+                    retries = 0;
+                    statusView.setVisibility(View.GONE);
+                } else if (state == Player.STATE_BUFFERING) {
+                    statusView.setText("Mise en mémoire tampon…");
+                    statusView.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onPlayerError(PlaybackException error) {
+                handleError(error);
+            }
+        });
+        loadCurrent();
+    }
+
+    private void loadCurrent() {
+        player.setMediaItem(MediaItem.fromUri(urls[urlIndex]));
+        player.setPlayWhenReady(true);
+        player.prepare();
+    }
+
+    private void handleError(PlaybackException error) {
+        int code = error.errorCode;
+        boolean network = code >= 2000 && code < 3000;
+        if (live && network && retries < 3) {
+            retries++;
+            statusView.setText("Reconnexion… (" + retries + "/3)");
+            statusView.setVisibility(View.VISIBLE);
+            handler.postDelayed(() -> {
+                if (!finished && player != null) player.prepare();
+            }, 1500L * retries);
+            return;
+        }
+        if (urlIndex + 1 < urls.length) {
+            urlIndex++;
+            retries = 0;
+            statusView.setText("Autre format du flux…");
+            statusView.setVisibility(View.VISIBLE);
+            loadCurrent();
+            return;
+        }
+        close(describe(error), null);
+    }
+
+    private String describe(PlaybackException error) {
+        Throwable cause = error.getCause();
+        if (cause instanceof HttpDataSource.InvalidResponseCodeException) {
+            int status = ((HttpDataSource.InvalidResponseCodeException) cause).responseCode;
+            if (status == 401 || status == 403) return "Accès refusé par le fournisseur (HTTP " + status + ").";
+            if (status == 404) return "Flux introuvable chez le fournisseur (HTTP 404).";
+            if (status == 884 || status == 458 || status == 509) return "Limite de connexions atteinte chez le fournisseur (HTTP " + status + ").";
+            return "Le fournisseur répond HTTP " + status + ".";
+        }
+        int code = error.errorCode;
+        if (code >= 4000 && code < 5000) {
+            return "Format vidéo ou audio non pris en charge par cet appareil (" + error.getErrorCodeName() + ").";
+        }
+        if (code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+                || code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT) {
+            return "Connexion au fournisseur impossible ou trop lente (" + error.getErrorCodeName() + ").";
+        }
+        return "Lecture impossible (" + error.getErrorCodeName() + ").";
+    }
+
+    private void close(String error, String action) {
+        if (finished) return;
+        finished = true;
+        Intent result = new Intent();
+        if (error != null) result.putExtra("error", error);
+        if (action != null) result.putExtra("action", action);
+        setResult(RESULT_OK, result);
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        close(null, null);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (player != null) player.pause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        if (playerView != null) playerView.setPlayer(null);
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+        super.onDestroy();
+    }
+}

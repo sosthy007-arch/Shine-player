@@ -1187,7 +1187,44 @@ $("connectXtream").onclick=async()=>{
  finally{$("connectXtream").disabled=false}
 };
 
+/* Lecteur natif Android (ExoPlayer) : utilisé dans l'APK, avec repli sur le lecteur web. */
+function shineNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable("ShinePlayer"))}catch(e){return false}}
+async function launchNative(urls,title,live){
+ try{const plugin=Capacitor.registerPlugin("ShinePlayer");const result=await plugin.play({urls,title:title||"",live:!!live});return result||{}}
+ catch(e){return {error:(e&&e.message)||"Lecteur natif indisponible."}}
+}
+function isProxyUrl(u){return String(u||"").startsWith(BACKEND_URL)}
+function nativeLiveUrls(item){
+ // Lecture directe chez le fournisseur : plus rapide, sans passer par le serveur Render.
+ if(item.sourceId&&credentials&&server)return [streamEndpoint("live",item.sourceId,"ts"),streamEndpoint("live",item.sourceId,"m3u8")];
+ return item.url&&!isProxyUrl(item.url)?[item.url]:[];
+}
+function nativeMediaUrls(item,kind){
+ if(item.directUrl)return [item.directUrl];
+ if(kind==="movie"&&item.id!=null&&credentials&&server)return [streamEndpoint("movie",item.id,item.extension||"mp4")];
+ return item.url&&!isProxyUrl(item.url)?[item.url]:[];
+}
+function webFormatHint(url){
+ return /(?:\.|[?&]ext=)(mkv|avi|mov|mpg|mpeg|wmv|flv)(?:$|[?#&])/i.test(String(url||""))?" Les formats MKV/AVI et le son AC3 ne sont pas lus par le navigateur : l'application Android les lit.":"";
+}
 function play(item){
+ if(!item||!item.url){message("Adresse du contenu indisponible.");return}
+ const urls=shineNative()?nativeLiveUrls(item):[];
+ if(!urls.length){playWeb(item);return}
+ currentLiveItem=item;
+ $("playingTitle").textContent=item.name||"Lecture";
+ $("liveOverlayTitle").textContent=item.name||"Lecture";
+ renderLiveQuickChannels();
+ $("playStatus").textContent="Ouverture du lecteur natif…";
+ launchNative(urls,item.name,true).then(result=>{
+  if(currentLiveItem!==item)return;
+  if(result.error){$("playStatus").textContent="Lecteur natif : "+result.error+" Essai du lecteur web…";playWeb(item);return}
+  $("playStatus").textContent="Lecteur fermé. Choisissez une chaîne.";
+  if(result.action==="next")setTimeout(()=>changeLiveChannel(1),0);
+  else if(result.action==="prev")setTimeout(()=>changeLiveChannel(-1),0);
+ });
+}
+function playWeb(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
  const v=$("player");
  currentLiveItem=item;
@@ -1207,10 +1244,17 @@ function play(item){
    return;
   }
   try{
-   mpegtsPlayer=mpegts.createPlayer({type:"mpegts",isLive:true,url:item.url},{enableWorker:true,enableStashBuffer:true,stashInitialSize:128});
+   mpegtsPlayer=mpegts.createPlayer({type:"mpegts",isLive:true,url:item.url},{enableWorker:true,enableStashBuffer:true,stashInitialSize:128,autoCleanupSourceBuffer:true,liveBufferLatencyChasing:true});
    mpegtsPlayer.attachMediaElement(v);
+   let reconnects=0;
    mpegtsPlayer.on(mpegts.Events.ERROR,(type,detail)=>{
-    $("playStatus").textContent="Erreur du flux IPTV ("+detail+"). Vérifiez la disponibilité de cette chaîne chez le fournisseur.";
+    if(currentLiveItem!==item)return;
+    if(reconnects<2&&mpegtsPlayer){
+     reconnects++;$("playStatus").textContent="Reconnexion au flux ("+reconnects+"/2)…";
+     try{mpegtsPlayer.unload();mpegtsPlayer.load();mpegtsPlayer.play().catch(()=>{})}catch(e){}
+     return;
+    }
+    $("playStatus").textContent="Erreur du flux IPTV ("+detail+"). Vérifiez la disponibilité de cette chaîne chez le fournisseur ou essayez une autre chaîne.";
    });
    mpegtsPlayer.load();
    mpegtsPlayer.play().then(()=>{$("playStatus").textContent="Connexion au flux en direct...";}).catch(()=>{
@@ -1318,7 +1362,7 @@ function playMovieMedia(item){
    clearWait();
    const code=v.error?v.error.code:0;
    const detail={1:"chargement interrompu",2:"erreur réseau",3:"format ou codec non pris en charge",4:"source vidéo inaccessible ou format non pris en charge"}[code]||"erreur inconnue";
-   show("Échec du film : "+detail+" (code "+(code||"?")+"). Vérifiez le flux du fournisseur.");
+   show("Échec du film : "+detail+" (code "+(code||"?")+")."+(code>=3?webFormatHint(url):" Vérifiez le flux du fournisseur."));
   };
   timeoutId=setTimeout(()=>{
    if(!started&&v.readyState===0)show("Aucune donnée vidéo reçue après 25 secondes. Le flux ou le relais du fournisseur ne répond pas.");
@@ -1356,6 +1400,15 @@ function playMovieMedia(item){
  }
 }
 function playMedia(item,kind){
+ const urls=item&&item.url&&shineNative()?nativeMediaUrls(item,kind):[];
+ if(!urls.length){playMediaWeb(item,kind);return}
+ message("Ouverture du lecteur natif…");
+ launchNative(urls,item.name,false).then(result=>{
+  if(result.error){message("Lecteur natif : "+result.error+" Essai du lecteur web…");playMediaWeb(item,kind)}
+  else message("");
+ });
+}
+function playMediaWeb(item,kind){
  if(kind==="movie"){playMovieMedia(item);return}
  const cfg=mediaPlayers[kind];
  if(!cfg||!item||!item.url){if(cfg)$(cfg.statusId).textContent="Adresse vidéo absente pour ce contenu.";return}
@@ -1382,7 +1435,7 @@ function playMedia(item,kind){
  v.onwaiting=()=>{$(cfg.statusId).textContent="Mise en mémoire tampon…";};
  v.onstalled=()=>{$(cfg.statusId).textContent="Le flux tarde à répondre…";};
  v.onended=()=>{$(cfg.statusId).textContent="Lecture terminée.";};
- v.onerror=()=>{$(cfg.statusId).textContent="Échec vidéo (code "+(v.error?v.error.code:"inconnu")+"). Le flux est inaccessible ou son format n'est pas pris en charge."};
+ v.onerror=()=>{const code=v.error?v.error.code:0;$(cfg.statusId).textContent="Échec vidéo (code "+(code||"inconnu")+"). Le flux est inaccessible ou son format n'est pas pris en charge."+(code>=3?webFormatHint(url):"")};
  const isHls=/\.m3u8(?:$|[?#])/i.test(url);
  const nativeHls=v.canPlayType("application/vnd.apple.mpegurl")||v.canPlayType("application/x-mpegURL");
  const startPlayback=()=>v.play().then(()=>{$(cfg.statusId).textContent="Lecture en cours…"}).catch(err=>{
@@ -1589,7 +1642,7 @@ $("seriesPlayFirst").onclick=()=>{
  if(!ep){$("seriesSeasonArea").classList.remove("hidden");return}
  const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
  const name=(activeSeriesItem?.name||"Série")+" - "+(ep.title||"Épisode "+(ep.episode_num||1));
- closeSeriesDetails();playMedia({name,url:streamProxyEndpoint(ep.id,"series",ext)},"series");
+ closeSeriesDetails();playMedia({name,url:streamProxyEndpoint(ep.id,"series",ext),directUrl:streamEndpoint("series",ep.id,ext)},"series");
  };
 function closeSeriesDetails(){
  $("seriesDetailOverlay").classList.add("hidden");
@@ -1656,7 +1709,7 @@ function renderSeriesEpisodes(season){
   b.onclick=()=>{
    const seriesName=activeSeriesItem?.name||"Série";
    closeSeriesDetails();
-   playMedia({name:seriesName+" - "+episodeName,url:streamProxyEndpoint(ep.id,"series",ext)},"series");
+   playMedia({name:seriesName+" - "+episodeName,url:streamProxyEndpoint(ep.id,"series",ext),directUrl:streamEndpoint("series",ep.id,ext)},"series");
   };
   root.appendChild(b);
  });

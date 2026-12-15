@@ -36,6 +36,7 @@ jobs:
         run: |
           npm run build
           npx cap add android
+          bash android-native/apply.sh
           npx cap sync android
 
       - name: Construire le fichier APK

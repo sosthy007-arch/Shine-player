@@ -1,5 +1,8 @@
 {
   "appId": "com.shineplayer.app",
   "appName": "SHINE PLAYER",
-  "webDir": "www"
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
 }
