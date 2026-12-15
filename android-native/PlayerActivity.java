@@ -48,6 +48,7 @@ public class PlayerActivity extends AppCompatActivity {
     private int retries = 0;
     private boolean live;
     private boolean finished = false;
+    private String firstError = null;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -200,7 +201,9 @@ public class PlayerActivity extends AppCompatActivity {
     private void handleError(PlaybackException error) {
         int code = error.errorCode;
         boolean network = code >= 2000 && code < 3000;
-        if (live && network && retries < 3) {
+        // Un refus HTTP (401, 403, 404...) ne se règle pas en réessayant : passer au format suivant.
+        boolean httpRefusal = error.getCause() instanceof HttpDataSource.InvalidResponseCodeException;
+        if (live && network && !httpRefusal && retries < 3) {
             retries++;
             statusView.setText("Reconnexion… (" + retries + "/3)");
             statusView.setVisibility(View.VISIBLE);
@@ -210,6 +213,7 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
         if (urlIndex + 1 < urls.length) {
+            if (firstError == null) firstError = describe(error);
             urlIndex++;
             retries = 0;
             statusView.setText("Autre format du flux…");
@@ -217,7 +221,9 @@ public class PlayerActivity extends AppCompatActivity {
             loadCurrent();
             return;
         }
-        close(describe(error), null);
+        String last = describe(error);
+        close(firstError != null && !firstError.equals(last)
+                ? "Flux TS : " + firstError + " Flux HLS : " + last : last, null);
     }
 
     private String describe(PlaybackException error) {

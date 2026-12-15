@@ -1209,6 +1209,7 @@ function webFormatHint(url){
 }
 function play(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
+ window.shineNativeLiveError="";
  const urls=shineNative()?nativeLiveUrls(item):[];
  if(!urls.length){playWeb(item);return}
  currentLiveItem=item;
@@ -1218,7 +1219,16 @@ function play(item){
  $("playStatus").textContent="Ouverture du lecteur natif…";
  launchNative(urls,item.name,true).then(result=>{
   if(currentLiveItem!==item)return;
-  if(result.error){$("playStatus").textContent="Lecteur natif : "+result.error+" Essai du lecteur web…";playWeb(item);return}
+  if(result.error){
+   playWeb(item);
+   // Le lecteur web réécrit la ligne d'état : on garde l'erreur native visible à côté du lecteur.
+   const note="Lecteur natif : "+result.error;
+   $("liveOverlayStatus").textContent="NATIF : ÉCHEC";
+   $("playStatus").textContent=note+" — essai du lecteur web…";
+   window.shineNativeLiveError=note;
+   message(note);
+   return;
+  }
   $("playStatus").textContent="Lecteur fermé. Choisissez une chaîne.";
   if(result.action==="next")setTimeout(()=>changeLiveChannel(1),0);
   else if(result.action==="prev")setTimeout(()=>changeLiveChannel(-1),0);
@@ -1254,7 +1264,7 @@ function playWeb(item){
      try{mpegtsPlayer.unload();mpegtsPlayer.load();mpegtsPlayer.play().catch(()=>{})}catch(e){}
      return;
     }
-    $("playStatus").textContent="Erreur du flux IPTV ("+detail+"). Vérifiez la disponibilité de cette chaîne chez le fournisseur ou essayez une autre chaîne.";
+    $("playStatus").textContent=(window.shineNativeLiveError?window.shineNativeLiveError+" · ":"")+"Lecteur web : erreur du flux IPTV ("+detail+"). Vérifiez la disponibilité de cette chaîne chez le fournisseur ou essayez une autre chaîne.";
    });
    mpegtsPlayer.load();
    mpegtsPlayer.play().then(()=>{$("playStatus").textContent="Connexion au flux en direct...";}).catch(()=>{
