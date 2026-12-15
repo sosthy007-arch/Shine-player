@@ -1256,8 +1256,20 @@ function playMovieMedia(item){
   const url=String(item.url).trim();
   if(!/^https?:\/\//i.test(url)){show("Adresse du flux vidéo invalide.");return}
   show("Ouverture du lecteur…");
-  try{stopLivePlayback()}catch(e){console.warn("Arrêt TV avant film:",e)}
-  try{stopMediaPlayback("series")}catch(e){console.warn("Arrêt série avant film:",e)}
+  // Arrêt léger des autres lecteurs : éviter load() ici, qui peut bloquer l'initialisation sur mobile.
+  try{
+   const liveVideo=$("player");
+   if(liveVideo){liveVideo.pause();liveVideo.removeAttribute("src");try{liveVideo.srcObject=null}catch(e){}}
+   if(hls){try{hls.destroy()}catch(e){}hls=null}
+   if(mpegtsPlayer){try{mpegtsPlayer.pause();mpegtsPlayer.unload();mpegtsPlayer.detachMediaElement();mpegtsPlayer.destroy()}catch(e){}mpegtsPlayer=null}
+  }catch(e){console.warn("Arrêt léger TV avant film:",e)}
+  try{
+   const oldSeries=$("seriesPlayer");
+   if(oldSeries){oldSeries.pause();oldSeries.removeAttribute("src");try{oldSeries.srcObject=null}catch(e){}}
+   if(mediaPlayers.series.hls){try{mediaPlayers.series.hls.destroy()}catch(e){}mediaPlayers.series.hls=null}
+   $("seriesPlayerBox")?.classList.add("hidden");
+  }catch(e){console.warn("Arrêt léger série avant film:",e)}
+  show("Préparation du lecteur film…");
   const overlay=$("moviePlayerOverlay");
   if(!overlay)throw new Error("Fenêtre du lecteur film introuvable.");
   overlay.classList.remove("hidden");
