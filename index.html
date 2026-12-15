@@ -1190,7 +1190,16 @@ $("connectXtream").onclick=async()=>{
 /* Lecteur natif Android (ExoPlayer) : utilisé dans l'APK, avec repli sur le lecteur web. */
 function shineNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable("ShinePlayer"))}catch(e){return false}}
 async function launchNative(urls,title,live){
- try{const plugin=Capacitor.registerPlugin("ShinePlayer");const result=await plugin.play({urls,title:title||"",live:!!live});return result||{}}
+ try{
+  // Sans bundler, Capacitor n'expose pas registerPlugin : on utilise Plugins ou nativePromise.
+  const cap=window.Capacitor,options={urls,title:title||"",live:!!live};
+  let result;
+  if(typeof cap.registerPlugin==="function")result=await cap.registerPlugin("ShinePlayer").play(options);
+  else if(cap.Plugins&&cap.Plugins.ShinePlayer&&typeof cap.Plugins.ShinePlayer.play==="function")result=await cap.Plugins.ShinePlayer.play(options);
+  else if(typeof cap.nativePromise==="function")result=await cap.nativePromise("ShinePlayer","play",options);
+  else throw new Error("Pont Capacitor indisponible.");
+  return result||{};
+ }
  catch(e){return {error:(e&&e.message)||"Lecteur natif indisponible."}}
 }
 function isProxyUrl(u){return String(u||"").startsWith(BACKEND_URL)}
