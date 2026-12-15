@@ -1254,7 +1254,7 @@ function playMovieMedia(item){
  try{
   if(!item||!item.url){show("Adresse vidéo absente pour ce film.");return}
   const url=String(item.url).trim();
-  if(!/^https?:\\/\\//i.test(url)){show("Adresse du flux vidéo invalide.");return}
+  if(!/^https?:\/\//i.test(url)){show("Adresse du flux vidéo invalide.");return}
   show("Ouverture du lecteur…");
   try{stopLivePlayback()}catch(e){console.warn("Arrêt TV avant film:",e)}
   try{stopMediaPlayback("series")}catch(e){console.warn("Arrêt série avant film:",e)}
@@ -1275,7 +1275,7 @@ function playMovieMedia(item){
   v.load();
   $("moviePlayingTitle").textContent=item.name||"Lecture";
   show("Connexion au flux vidéo…");
-  const isHls=/\\.m3u8(?:$|[?#])/i.test(url);
+  const isHls=/\.m3u8(?:$|[?#])/i.test(url);
   const play=()=>{
    if(started)return;
    started=true;clearWait();
