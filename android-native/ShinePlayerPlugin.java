@@ -39,6 +39,7 @@ public class ShinePlayerPlugin extends Plugin {
         intent.putExtra("urls", urls);
         intent.putExtra("title", call.getString("title", ""));
         intent.putExtra("live", Boolean.TRUE.equals(call.getBoolean("live", false)));
+        intent.putExtra("nextButton", Boolean.TRUE.equals(call.getBoolean("next", false)));
         startActivityForResult(call, intent, "playerResult");
     }
 

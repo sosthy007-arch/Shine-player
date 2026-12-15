@@ -705,6 +705,10 @@ main{max-width:1500px;padding:18px}
 #moviePlayerDialog:fullscreen .shine-player-toolbar,#seriesPlayerDialog:fullscreen .shine-player-toolbar{position:absolute;bottom:0;left:0;right:0;z-index:8;background:linear-gradient(transparent,#000e);border:0;}
 @media(max-width:600px){.shine-player-toolbar{gap:5px;padding:9px 5px}.shine-player-toolbar button{min-height:35px;padding:7px 8px!important;font-size:12px}.shine-volume-control input{width:62px}.shine-player-top{padding:8px 10px}}
 
+#seriesPlayerDialog.series-controls-locked .shine-series-top,#seriesPlayerDialog.series-controls-locked .shine-series-center,#seriesPlayerDialog.series-controls-locked .shine-time-row,#seriesPlayerDialog.series-controls-locked .shine-seek,#seriesPlayerDialog.series-controls-locked .shine-series-bottom>*:not(.series-lock){opacity:0!important;pointer-events:none!important}
+#seriesTrackMenu{position:absolute;z-index:20;right:14px;bottom:120px;max-height:55vh;overflow:auto;min-width:210px;display:flex;flex-direction:column;gap:6px;padding:10px;background:rgba(8,16,40,.96);border:1px solid #4c8de6;border-radius:10px}
+#seriesTrackMenu strong{font-size:11px;letter-spacing:1px;color:#9fc5ff;margin-top:4px}
+#seriesTrackMenu button{text-align:left;padding:9px 11px;background:#153b80;color:#fff;border:1px solid #477ac7;font-weight:normal}
 </style>
 
 </head>
@@ -738,6 +742,7 @@ main{max-width:1500px;padding:18px}
  </div>
  <div class="dashboard-bottom">
   <div class="device home-device"><span class="muted">Device ID :</span> <strong id="deviceId">Chargement...</strong><button class="secondary" id="copyDevice">Copier</button><div class="muted" id="deviceStatus"></div></div>
+  <button class="secondary" data-go="payment" style="padding:8px 12px;font-size:12px">💳 Abonnement</button>
   <div class="dashboard-version">SHINE PLAYER · Lecteur IPTV</div>
  </div>
  <div id="homeContent" class="hidden"></div>
@@ -820,12 +825,16 @@ main{max-width:1500px;padding:18px}
  <div class="row"><button id="changePlaylist">Changer de playlist</button><button class="secondary" id="removePlaylist">Supprimer la playlist</button></div>
  <h4>Compte</h4><p class="muted">Les identifiants Xtream peuvent être conservés sur cet appareil.</p>
  <button class="secondary" id="logout">Déconnecter le compte</button>
+ <h4>Abonnement</h4><p class="muted">Consultez votre statut, copiez votre identifiant et voyez les moyens de paiement.</p>
+ <button id="openPayment" data-go="payment">💳 Abonnement</button>
  <div class="notice" style="margin-top:15px">L'identifiant Device ID ne constitue pas une activation serveur. La validation d'un appareil nécessite un backend sécurisé.</div>
 </section>
 
 <section id="payment" class="panel hidden">
  <h3 style="color:var(--gold)">SHINE PLAYER · ABONNEMENT</h3>
  <p class="muted">Le paiement en ligne n'est pas obligatoire pour utiliser le lecteur.</p>
+ <div class="device"><p>Identifiant de cet appareil</p><strong id="deviceIdPay"></strong><div class="muted" id="devicePayStatus">Vérification du statut...</div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="copyDevicePay" type="button">Copier l'identifiant</button><button id="refreshDeviceStatus" type="button">Actualiser le statut</button></div></div>
  <div class="grid">
   <div class="plan"><h4>Abonnement annuel</h4><div class="price">7 000 FCFA</div><p class="muted">Valable 12 mois.</p></div>
   <div class="plan"><h4>Accès à vie</h4><div class="price">14 000 FCFA</div><p class="muted">Sans renouvellement.</p></div>
@@ -915,6 +924,7 @@ async function restoreDeviceCatalogs(){
     if(values[index]===undefined)saveToDevice(key,value).catch(()=>{});
    }
   });
+  sanitizeStored();
   renderAll();
  }catch(e){/* Le stockage local classique reste utilisé si IndexedDB n'est pas disponible. */}
 }
@@ -923,11 +933,31 @@ function deviceID(){
  if(!id){const bytes=crypto.getRandomValues(new Uint8Array(6));id="SHINE-"+Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();localStorage.setItem("shine_device_id",id)}
  return id;
 }
-const id=deviceID();$("deviceId").textContent=id;$("deviceSettings").textContent=id;
+const id=deviceID();$("deviceId").textContent=id;$("deviceSettings").textContent=id;$("deviceIdPay").textContent=id;
 const BACKEND_URL="https://shine-player-backend.onrender.com";
 function showDeviceStatus(text){
   $("deviceStatus").textContent=text;
   $("deviceSettingsStatus").textContent=text;
+  const pay=$("devicePayStatus");if(pay)pay.textContent=text;
+}
+// Dernier statut connu : permet de bloquer un appareil expiré ou désactivé même si le serveur est injoignable.
+let deviceState=read("device_state",null);
+function rememberDevice(device){deviceState={status:device.status,plan:device.plan||null,expiresAt:device.expiresAt||null,checkedAt:Date.now()};save("device_state",deviceState)}
+function markDeviceBlocked(status){
+  deviceState={...(deviceState||{}),status:status==="expired"?"expired":"inactive",checkedAt:Date.now()};save("device_state",deviceState);
+  showDeviceStatus(deviceBlockReason());
+}
+function deviceBlockReason(){
+  const d=deviceState;if(!d)return "";
+  if(d.status==="inactive")return "Appareil désactivé. Contactez l'administrateur.";
+  if(d.status==="expired"||(d.status==="active"&&d.expiresAt&&Date.now()>Date.parse(d.expiresAt)))return "Abonnement expiré. Renouvelez-le depuis la page Abonnement.";
+  return "";
+}
+function guardPlayback(){
+  const reason=deviceBlockReason();
+  if(!reason)return true;
+  message(reason);page("payment");
+  return false;
 }
 async function syncDevice(){
   showDeviceStatus("Enregistrement de l'appareil auprès du serveur...");
@@ -943,6 +973,7 @@ async function syncDevice(){
     const statusData=await statusResponse.json();
     if(!statusResponse.ok||!statusData.ok)throw new Error(statusData.error||"Statut indisponible");
     const device=statusData.device;
+    rememberDevice(device);
     if(device.status==="active"){
       const expiry=device.expiresAt?new Date(device.expiresAt).toLocaleDateString("fr-FR"):"Sans date d'expiration";
       showDeviceStatus("Appareil activé · "+(device.plan==="annual"?"Abonnement annuel":"Accès à vie")+" · "+expiry);
@@ -993,7 +1024,8 @@ function stopMediaPlayback(kind){
   const box=$("seriesPlayerBox"),dialog=$("seriesPlayerDialog");
   if(seriesControlsTimer){clearTimeout(seriesControlsTimer);seriesControlsTimer=null;}
   if(document.fullscreenElement===dialog&&document.exitFullscreen){document.exitFullscreen().catch(()=>{});}
-  if(dialog)dialog.classList.remove("cinema-mode","controls-hidden");
+  if(dialog)dialog.classList.remove("cinema-mode","controls-hidden","series-controls-locked");
+  const lockButton=dialog&&dialog.querySelector(".series-lock");if(lockButton)lockButton.textContent="▣ Lock";
   if(box)box.classList.add("hidden");
   $("seriesPlayStatus").textContent="Lecteur arrêté.";
  }
@@ -1010,6 +1042,7 @@ function page(name,addHistory=true){
  if(name!=="series"){stopMediaPlayback("series");const details=$("seriesDetailOverlay");if(details)details.classList.add("hidden");}
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
  if(name==="favorites")renderFavorites();
+ if(name==="payment")syncDevice();
  const key={live:"Live",movies:"Movie",series:"Series"}[name];
  if(key){const id={live:"liveLoading",movies:"moviesLoading",series:"seriesLoading"}[name],el=$(id),busy=!!window.shineCatalogLoading?.[key];if(el){el.classList.toggle("hidden",!busy);el.style.display=busy?"flex":"none";}}
  renderAll(name);
@@ -1038,6 +1071,8 @@ $("openM3u").onclick=()=>page("m3u");
 $("cancelXtream").onclick=()=>page("home");
 $("cancelM3u").onclick=()=>page("home");
 $("copyDevice").onclick=async()=>{try{await navigator.clipboard.writeText(id);message("Identifiant copié.")}catch(e){message("Copiez manuellement : "+id)}};
+$("copyDevicePay").onclick=$("copyDevice").onclick;
+$("refreshDeviceStatus").onclick=()=>syncDevice();
 
 function safeUrl(s){try{const u=new URL(s);return ["http:","https:"].includes(u.protocol)}catch(e){return false}}
 function parseM3U(text){
@@ -1082,11 +1117,12 @@ async function xtreamRequest(action,extra={}){
  const controller=typeof AbortController!=="undefined"?new AbortController():null;
  const timeout=controller?setTimeout(()=>controller.abort(),45000):null;
  try{
-  const options={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({server,username:credentials.username,password:credentials.password,action,...extra})};
+  const options={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({server,username:credentials.username,password:credentials.password,action,deviceId:id,...extra})};
   if(controller)options.signal=controller.signal;
   const r=await fetch(BACKEND_URL+"/api/xtream",options);
   let result;
   try{result=await r.json()}catch(_){throw Error("Réponse invalide du serveur SHINE PLAYER")}
+  if(result&&result.code==="DEVICE_BLOCKED")markDeviceBlocked(result.deviceStatus);
   if(!r.ok||!result.ok)throw Error(result.error||("Erreur serveur HTTP "+r.status));
   const data=result.data;
   if(data&&data.user_info&&Number(data.user_info.auth)===0)throw Error("Identifiants refusés");
@@ -1100,11 +1136,43 @@ function streamEndpoint(kind,streamId,ext){
  const base=server.replace(/\/+$/,"");const u=new URL(base+"/"+kind+"/"+encodeURIComponent(credentials.username)+"/"+encodeURIComponent(credentials.password)+"/"+encodeURIComponent(streamId)+(ext?"."+ext:""));
  return u.toString();
 }
+// Les adresses enregistrées ne contiennent PAS les identifiants IPTV : ils sont ajoutés au moment de lire.
 function streamProxyEndpoint(streamId,kind="live",ext="ts"){
  const u=new URL(BACKEND_URL+"/api/stream");
- u.searchParams.set("server",server);u.searchParams.set("username",credentials.username);u.searchParams.set("password",credentials.password);u.searchParams.set("stream_id",String(streamId));
- u.searchParams.set("kind",kind);u.searchParams.set("ext",ext);
+ u.searchParams.set("stream_id",String(streamId));u.searchParams.set("kind",kind);u.searchParams.set("ext",ext);u.searchParams.set("device",id);
  return u.toString();
+}
+function resolveProxyUrl(raw){
+ const text=String(raw||"").trim();
+ try{
+  const u=new URL(text);
+  if(u.origin+u.pathname!==BACKEND_URL+"/api/stream")return text;
+  if(credentials&&server){u.searchParams.set("server",server);u.searchParams.set("username",credentials.username);u.searchParams.set("password",credentials.password)}
+  u.searchParams.set("device",id);
+  return u.toString();
+ }catch(e){return text}
+}
+// Nettoie les catalogues enregistrés par les versions précédentes (mot de passe dans les adresses).
+function stripCredentials(list){
+ let changed=false;
+ if(!Array.isArray(list))return false;
+ list.forEach(item=>{
+  if(!item||typeof item.url!=="string"||!item.url.startsWith(BACKEND_URL+"/api/stream"))return;
+  try{
+   const u=new URL(item.url);
+   if(u.searchParams.has("password")||u.searchParams.has("username")||u.searchParams.has("server")||u.searchParams.get("device")!==id){
+    ["server","username","password"].forEach(k=>u.searchParams.delete(k));
+    u.searchParams.set("device",id);item.url=u.toString();changed=true;
+   }
+  }catch(e){}
+ });
+ return changed;
+}
+function sanitizeStored(){
+ if(stripCredentials(channels))save("channels",channels);
+ if(stripCredentials(movies))save("movies",movies);
+ if(stripCredentials(series))save("series",series);
+ if(stripCredentials(favorites))save("favorites",favorites);
 }
 $("connectXtream").onclick=async()=>{
  server=$("server").value.trim().replace(/\/+$/,"");credentials={username:$("username").value.trim(),password:$("password").value};
@@ -1189,10 +1257,10 @@ $("connectXtream").onclick=async()=>{
 
 /* Lecteur natif Android (ExoPlayer) : utilisé dans l'APK, avec repli sur le lecteur web. */
 function shineNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable("ShinePlayer"))}catch(e){return false}}
-async function launchNative(urls,title,live){
+async function launchNative(urls,title,live,next){
  try{
   // Sans bundler, Capacitor n'expose pas registerPlugin : on utilise Plugins ou nativePromise.
-  const cap=window.Capacitor,options={urls,title:title||"",live:!!live};
+  const cap=window.Capacitor,options={urls,title:title||"",live:!!live,next:!!next};
   let result;
   if(typeof cap.registerPlugin==="function")result=await cap.registerPlugin("ShinePlayer").play(options);
   else if(cap.Plugins&&cap.Plugins.ShinePlayer&&typeof cap.Plugins.ShinePlayer.play==="function")result=await cap.Plugins.ShinePlayer.play(options);
@@ -1219,6 +1287,7 @@ function webFormatHint(url){
 function play(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
  window.shineNativeLiveError="";
+ if(!guardPlayback())return false;
  const urls=shineNative()?nativeLiveUrls(item):[];
  if(!urls.length){playWeb(item);return}
  currentLiveItem=item;
@@ -1246,6 +1315,7 @@ function play(item){
 function playWeb(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
  const v=$("player");
+ const src=resolveProxyUrl(item.url);
  currentLiveItem=item;
  v.controls=false;v.muted=false;v.volume=0.8;$("liveMute").textContent="🔊";$("liveVolume").value="0.8";$("liveVolumeLabel").textContent="80%";$("liveTogglePlay").textContent="⏸️";
  if(hls){hls.destroy();hls=null}
@@ -1263,7 +1333,7 @@ function playWeb(item){
    return;
   }
   try{
-   mpegtsPlayer=mpegts.createPlayer({type:"mpegts",isLive:true,url:item.url},{enableWorker:true,enableStashBuffer:true,stashInitialSize:128,autoCleanupSourceBuffer:true,liveBufferLatencyChasing:true});
+   mpegtsPlayer=mpegts.createPlayer({type:"mpegts",isLive:true,url:src},{enableWorker:true,enableStashBuffer:true,stashInitialSize:128,autoCleanupSourceBuffer:true,liveBufferLatencyChasing:true});
    mpegtsPlayer.attachMediaElement(v);
    let reconnects=0;
    mpegtsPlayer.on(mpegts.Events.ERROR,(type,detail)=>{
@@ -1298,10 +1368,10 @@ function playWeb(item){
  v.onerror=()=>{
   if(!startFallback())$("playStatus").textContent="Lecture impossible : flux inaccessible, format non pris en charge ou accès refusé par le fournisseur.";
  };
- const isHls=/\.m3u8($|[?#])/i.test(item.url);
+ const isHls=/\.m3u8($|[?#])/i.test(src);
  if(isHls&&window.Hls&&Hls.isSupported()){
   hls=new Hls({enableWorker:true,lowLatencyMode:false});
-  hls.loadSource(item.url);hls.attachMedia(v);
+  hls.loadSource(src);hls.attachMedia(v);
   hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{$("playStatus").textContent="Flux chargé. Appuyez sur Lecture."}));
   let recoveredMedia=false;
   hls.on(Hls.Events.ERROR,(_,d)=>{
@@ -1313,9 +1383,9 @@ function playWeb(item){
    if(!startFallback())$("playStatus").textContent="Lecture impossible : "+d.details+status+". Le flux peut être indisponible ou bloquer HLS/CORS.";
   });
  }else if(isHls&&v.canPlayType("application/vnd.apple.mpegurl")){
-  v.src=item.url;v.play().catch(()=>{$("playStatus").textContent="Flux chargé. Appuyez sur Lecture."});
+  v.src=src;v.play().catch(()=>{$("playStatus").textContent="Flux chargé. Appuyez sur Lecture."});
  }else{
-  v.src=item.url;v.play().catch(()=>{$("playStatus").textContent="Lecture impossible. Vérifiez le flux ou son format."});
+  v.src=src;v.play().catch(()=>{$("playStatus").textContent="Lecture impossible. Vérifiez le flux ou son format."});
  }
 }
 const mediaPlayers={movie:{hls:null,videoId:"moviePlayer",titleId:"moviePlayingTitle",statusId:"moviePlayStatus"},series:{hls:null,videoId:"seriesPlayer",titleId:"seriesPlayingTitle",statusId:"seriesPlayStatus"}};
@@ -1326,7 +1396,7 @@ function playMovieMedia(item){
  const clearWait=()=>{if(timeoutId){clearTimeout(timeoutId);timeoutId=null}};
  try{
   if(!item||!item.url){show("Adresse vidéo absente pour ce film.");return}
-  const url=String(item.url).trim();
+  const url=resolveProxyUrl(item.url);
   if(!/^https?:\/\//i.test(url)){show("Adresse du flux vidéo invalide.");return}
   show("Ouverture du lecteur…");
   // Arrêt léger des autres lecteurs : éviter load() ici, qui peut bloquer l'initialisation sur mobile.
@@ -1419,11 +1489,13 @@ function playMovieMedia(item){
  }
 }
 function playMedia(item,kind){
+ if(!guardPlayback())return;
  const urls=item&&item.url&&shineNative()?nativeMediaUrls(item,kind):[];
  if(!urls.length){playMediaWeb(item,kind);return}
  message("Ouverture du lecteur natif…");
- launchNative(urls,item.name,false).then(result=>{
+ launchNative(urls,item.name,false,kind==="series"&&!!nextEpisodeRef()).then(result=>{
   if(result.error){message("Lecteur natif : "+result.error+" Essai du lecteur web…");playMediaWeb(item,kind)}
+  else if(result.action==="next"&&kind==="series")setTimeout(()=>{if(!playNextEpisode())message("C'est le dernier épisode.")},0);
   else message("");
  });
 }
@@ -1446,14 +1518,17 @@ function playMediaWeb(item,kind){
  v.removeAttribute("src");try{v.srcObject=null}catch(e){}
  v.controls=false;v.muted=false;v.volume=Number($(kind==="movie"?"movieVolume":"seriesVolume").value||1);
  v.load();
- const url=String(item.url).trim();
+ const url=resolveProxyUrl(item.url);
  const titleEl=$(cfg.titleId);if(titleEl)titleEl.textContent=item.name||"Lecture";
  $(cfg.statusId).textContent="Préparation du flux vidéo…";
  if(kind==="movie")console.info("SHINE movie: lecteur vidéo initialisé",url);
  v.onplaying=()=>{$(cfg.statusId).textContent="Lecture en cours.";};
  v.onwaiting=()=>{$(cfg.statusId).textContent="Mise en mémoire tampon…";};
  v.onstalled=()=>{$(cfg.statusId).textContent="Le flux tarde à répondre…";};
- v.onended=()=>{$(cfg.statusId).textContent="Lecture terminée.";};
+ v.onended=()=>{
+  $(cfg.statusId).textContent="Lecture terminée.";
+  if(kind==="series"&&nextEpisodeRef()){$(cfg.statusId).textContent="Épisode suivant dans un instant…";setTimeout(()=>{if(!$("seriesPlayerBox").classList.contains("hidden"))playNextEpisode()},1500)}
+ };
  v.onerror=()=>{const code=v.error?v.error.code:0;$(cfg.statusId).textContent="Échec vidéo (code "+(code||"inconnu")+"). Le flux est inaccessible ou son format n'est pas pris en charge."+(code>=3?webFormatHint(url):"")};
  const isHls=/\.m3u8(?:$|[?#])/i.test(url);
  const nativeHls=v.canPlayType("application/vnd.apple.mpegurl")||v.canPlayType("application/x-mpegURL");
@@ -1528,7 +1603,7 @@ function card(item,type){
  if(description){const summary=document.createElement("p");summary.className="poster-summary";summary.textContent=description;details.appendChild(summary)}
  wrap.appendChild(details);
  if(type==="TV"){
-  const b=document.createElement("button");b.className="secondary";b.textContent="Regarder";b.onclick=()=>{play(item);page("live")};wrap.appendChild(b);
+  const b=document.createElement("button");b.className="secondary";b.textContent="Regarder";b.onclick=()=>{if(play(item)!==false)page("live")};wrap.appendChild(b);
  }else{wrap.style.cursor="pointer";wrap.setAttribute("role","button");wrap.setAttribute("tabindex","0");wrap.onclick=()=>{const target=type==="Film"?"movies":"series";if($(target).classList.contains("hidden"))page(target);if(type==="Film")openMovieDetails(item);else if(item.id)openSeries(item)};wrap.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();wrap.click()}}}
  const fav=document.createElement("button");fav.className="secondary";fav.textContent=isFavorite(item)?"★":"☆";fav.setAttribute("aria-label","Favoris");fav.onclick=e=>{e.stopPropagation();toggleFavorite(item)};wrap.appendChild(fav);
  return wrap;
@@ -1656,12 +1731,34 @@ $("movieDetailFavorite").onclick=()=>{if(activeMovieItem)toggleFavorite(activeMo
 $("seriesShowSeasons").onclick=()=>{$("seriesSeasonArea").classList.remove("hidden");$("seriesSeasonList").classList.remove("hidden")};
 $("seriesShowEpisodes").onclick=()=>{$("seriesSeasonArea").classList.remove("hidden");$("seriesSeasonList").classList.remove("hidden")};
 $("seriesDetailFavorite").onclick=()=>{if(activeSeriesItem)toggleFavorite(activeSeriesItem)};
-$("seriesPlayFirst").onclick=()=>{
- const season=Object.keys(activeSeriesSeasons).sort((a,b)=>Number(a)-Number(b))[0],ep=(activeSeriesSeasons[season]||[])[0];
- if(!ep){$("seriesSeasonArea").classList.remove("hidden");return}
+let seriesPlayback=null;
+function playSeriesEpisode(item,seasons,season,index){
+ season=String(season);
+ const ep=(seasons[season]||[])[index];if(!ep)return false;
  const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
- const name=(activeSeriesItem?.name||"Série")+" - "+(ep.title||"Épisode "+(ep.episode_num||1));
- closeSeriesDetails();playMedia({name,url:streamProxyEndpoint(ep.id,"series",ext),directUrl:streamEndpoint("series",ep.id,ext)},"series");
+ const episodeName=ep.title||("Épisode "+(ep.episode_num||index+1));
+ seriesPlayback={item,seasons,season,index};
+ playMedia({name:(item?.name||"Série")+" - "+episodeName,url:streamProxyEndpoint(ep.id,"series",ext),directUrl:streamEndpoint("series",ep.id,ext)},"series");
+ return true;
+}
+function nextEpisodeRef(){
+ if(!seriesPlayback)return null;
+ const {seasons,season,index}=seriesPlayback;
+ if(index+1<(seasons[season]||[]).length)return {season,index:index+1};
+ const keys=Object.keys(seasons).sort((a,b)=>Number(a)-Number(b));
+ for(let i=keys.indexOf(season)+1;i<keys.length;i++)if((seasons[keys[i]]||[]).length)return {season:keys[i],index:0};
+ return null;
+}
+function playNextEpisode(){
+ const next=nextEpisodeRef();
+ if(!next)return false;
+ return playSeriesEpisode(seriesPlayback.item,seriesPlayback.seasons,next.season,next.index);
+}
+$("seriesPlayFirst").onclick=()=>{
+ const seasons=activeSeriesSeasons,item=activeSeriesItem;
+ const season=Object.keys(seasons).sort((a,b)=>Number(a)-Number(b)).find(key=>(seasons[key]||[]).length);
+ if(season===undefined){$("seriesSeasonArea").classList.remove("hidden");return}
+ closeSeriesDetails();playSeriesEpisode(item,seasons,season,0);
  };
 function closeSeriesDetails(){
  $("seriesDetailOverlay").classList.add("hidden");
@@ -1726,9 +1823,9 @@ function renderSeriesEpisodes(season){
   const strong=document.createElement("strong");strong.textContent=episodeName;b.appendChild(strong);
   const small=document.createElement("small");small.textContent="Saison "+season+" · Épisode "+(ep.episode_num||index+1);b.appendChild(small);
   b.onclick=()=>{
-   const seriesName=activeSeriesItem?.name||"Série";
+   const item=activeSeriesItem,seasons=activeSeriesSeasons;
    closeSeriesDetails();
-   playMedia({name:seriesName+" - "+episodeName,url:streamProxyEndpoint(ep.id,"series",ext),directUrl:streamEndpoint("series",ep.id,ext)},"series");
+   playSeriesEpisode(item,seasons,season,index);
   };
   root.appendChild(b);
  });
@@ -1781,9 +1878,11 @@ function renderFavorites(){
  if(!favorites.length){root.textContent="Aucun favori enregistré.";return}
  favorites.forEach(x=>root.appendChild(card(x,itemType(x))));
 }
-$("logout").onclick=()=>{
+$("logout").onclick=async()=>{
  if(!confirm("Déconnecter ce compte de cet appareil ?"))return;
  credentials=null;server="";localStorage.removeItem("shine_xtream");
+ // Le mot de passe est aussi conservé dans IndexedDB : le supprimer également.
+ try{const db=await shineDBPromise;await new Promise(done=>{const tx=db.transaction("catalogs","readwrite");tx.objectStore("catalogs").delete("shine_xtream");tx.oncomplete=done;tx.onerror=done;tx.onabort=done})}catch(e){}
  $("server").value="";$("username").value="";$("password").value="";
  message("Compte Xtream déconnecté. Les playlists déjà chargées restent disponibles sur cet appareil.");
 };
@@ -1899,6 +1998,7 @@ $("player").onerror=()=>$("playStatus").textContent="Erreur de lecture du flux."
 
 channels=read("channels",[]);movies=read("movies",[]);series=read("series",[]);favorites=read("favorites",[]);
 allLiveCategories=read("live_categories",[]);allMovieCategories=read("movie_categories",[]);allSeriesCategories=read("series_categories",[]);
+sanitizeStored();
 const saved=read("xtream",null);
 if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved.credentials;$("server").value=server;$("username").value=credentials.username;$("password").value=credentials.password}
 renderAll();
@@ -1970,6 +2070,35 @@ $("seriesFullscreen").onclick=async()=>{const box=$("seriesPlayerDialog");try{if
  if(lock)lock.onclick=()=>{box.classList.toggle("series-controls-locked");lock.textContent=box.classList.contains("series-controls-locked")?"🔒 Déverrouiller":"▣ Lock"};
  const update=()=>{if(Number.isFinite(v.duration)&&v.duration>0){$("seriesCurrentTime").textContent=shineFormatTime(v.currentTime);$("seriesDuration").textContent=shineFormatTime(v.duration);if(seek&&!seek.matches(":active"))seek.value=String(Math.round(v.currentTime/v.duration*1000))}};
  v.addEventListener("timeupdate",update);v.addEventListener("loadedmetadata",update);
+})();
+
+/* Boutons du lecteur Séries : Épisodes, Audio et sous-titres, Épisode suivant */
+(()=>{
+ const box=$("seriesPlayerDialog"),v=$("seriesPlayer");if(!box||!v)return;
+ const status=text=>{$("seriesPlayStatus").textContent=text};
+ const next=box.querySelector(".series-next");
+ if(next)next.onclick=e=>{e.stopPropagation();if(!playNextEpisode())status("C'est le dernier épisode.")};
+ const episodes=box.querySelector(".series-episodes");
+ if(episodes)episodes.onclick=e=>{
+  e.stopPropagation();
+  const context=seriesPlayback;stopMediaPlayback("series");
+  if(context&&context.item)openSeries(context.item).then(()=>$("seriesSeasonArea").classList.remove("hidden"));
+ };
+ const audio=box.querySelector(".series-audio");
+ if(audio)audio.onclick=e=>{
+  e.stopPropagation();
+  const old=$("seriesTrackMenu");if(old){old.remove();return}
+  const audios=v.audioTracks?Array.from(v.audioTracks):[];
+  const texts=Array.from(v.textTracks||[]).filter(t=>t.kind==="subtitles"||t.kind==="captions");
+  if(audios.length<2&&!texts.length){status("Aucune autre piste audio ou sous-titres dans cette vidéo (ou le navigateur ne les expose pas). L'application Android permet de les choisir.");return}
+  const menu=document.createElement("div");menu.id="seriesTrackMenu";
+  const title=text=>{const t=document.createElement("strong");t.textContent=text;menu.appendChild(t)};
+  const add=(label,active,action)=>{const b=document.createElement("button");b.type="button";b.textContent=(active?"✓ ":"")+label;b.onclick=ev=>{ev.stopPropagation();action();menu.remove()};menu.appendChild(b)};
+  if(audios.length>1){title("AUDIO");audios.forEach((t,i)=>add(t.label||t.language||("Piste "+(i+1)),t.enabled,()=>{audios.forEach(a=>{a.enabled=a===t})}))}
+  if(texts.length){title("SOUS-TITRES");add("Désactivés",texts.every(t=>t.mode!=="showing"),()=>texts.forEach(t=>{t.mode="disabled"}));texts.forEach((t,i)=>add(t.label||t.language||("Sous-titres "+(i+1)),t.mode==="showing",()=>texts.forEach(x=>{x.mode=x===t?"showing":"disabled"})))}
+  add("Fermer",false,()=>{});
+  box.appendChild(menu);
+ };
 })();
 
 window.__shineMainReady=true;

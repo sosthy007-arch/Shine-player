@@ -102,6 +102,11 @@ public class PlayerActivity extends AppCompatActivity {
             topBar.addView(prev);
             topBar.addView(next);
         }
+        if (!live && getIntent().getBooleanExtra("nextButton", false)) {
+            Button nextEpisode = makeButton("Épisode suivant ⏭");
+            nextEpisode.setOnClickListener(v -> close(null, "next"));
+            topBar.addView(nextEpisode);
+        }
         root.addView(topBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
