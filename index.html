@@ -1246,7 +1246,94 @@ function play(item){
  }
 }
 const mediaPlayers={movie:{hls:null,videoId:"moviePlayer",titleId:"moviePlayingTitle",statusId:"moviePlayStatus"},series:{hls:null,videoId:"seriesPlayer",titleId:"seriesPlayingTitle",statusId:"seriesPlayStatus"}};
+function playMovieMedia(item){
+ const status=$("moviePlayStatus");
+ let timeoutId=null,started=false;
+ const show=(message)=>{if(status)status.textContent=message};
+ const clearWait=()=>{if(timeoutId){clearTimeout(timeoutId);timeoutId=null}};
+ try{
+  if(!item||!item.url){show("Adresse vidéo absente pour ce film.");return}
+  const url=String(item.url).trim();
+  if(!/^https?:\\/\\//i.test(url)){show("Adresse du flux vidéo invalide.");return}
+  show("Ouverture du lecteur…");
+  try{stopLivePlayback()}catch(e){console.warn("Arrêt TV avant film:",e)}
+  try{stopMediaPlayback("series")}catch(e){console.warn("Arrêt série avant film:",e)}
+  const overlay=$("moviePlayerOverlay");
+  if(!overlay)throw new Error("Fenêtre du lecteur film introuvable.");
+  overlay.classList.remove("hidden");
+  const v=$("moviePlayer");
+  if(!v)throw new Error("Élément vidéo du film introuvable.");
+  const cfg=mediaPlayers.movie;
+  if(cfg.hls){try{cfg.hls.destroy()}catch(e){}cfg.hls=null}
+  try{v.pause()}catch(e){}
+  v.onerror=null;v.onplaying=null;v.onwaiting=null;v.onstalled=null;v.onended=null;
+  v.removeAttribute("src");
+  try{v.srcObject=null}catch(e){}
+  v.controls=false;v.muted=false;
+  const volume=$("movieVolume");
+  v.volume=volume?Math.max(0,Math.min(1,Number(volume.value)||0)):1;
+  v.load();
+  $("moviePlayingTitle").textContent=item.name||"Lecture";
+  show("Connexion au flux vidéo…");
+  const isHls=/\\.m3u8(?:$|[?#])/i.test(url);
+  const play=()=>{
+   if(started)return;
+   started=true;clearWait();
+   const result=v.play();
+   if(result&&typeof result.then==="function"){
+    result.then(()=>show("Lecture en cours…")).catch(err=>{
+     started=false;
+     show(err&&err.name==="NotAllowedError"?"Appuyez sur Lecture pour démarrer le film.":"Lecture refusée : "+(err&&err.message?err.message:"format ou flux incompatible")+".");
+    });
+   }
+  };
+  v.onplaying=()=>{clearWait();show("Lecture en cours.");};
+  v.onwaiting=()=>show("Mise en mémoire tampon…");
+  v.onstalled=()=>show("Le flux tarde à répondre…");
+  v.onended=()=>show("Lecture terminée.");
+  v.onerror=()=>{
+   clearWait();
+   const code=v.error?v.error.code:0;
+   const detail={1:"chargement interrompu",2:"erreur réseau",3:"format ou codec non pris en charge",4:"source vidéo inaccessible ou format non pris en charge"}[code]||"erreur inconnue";
+   show("Échec du film : "+detail+" (code "+(code||"?")+"). Vérifiez le flux du fournisseur.");
+  };
+  timeoutId=setTimeout(()=>{
+   if(!started&&v.readyState===0)show("Aucune donnée vidéo reçue après 25 secondes. Le flux ou le relais du fournisseur ne répond pas.");
+  },25000);
+  if(isHls&&window.Hls&&Hls.isSupported()){
+   const h=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30,maxMaxBufferLength:60,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:3,fragLoadingMaxRetry:3});
+   cfg.hls=h;
+   h.on(Hls.Events.MEDIA_ATTACHED,()=>h.loadSource(url));
+   h.on(Hls.Events.MANIFEST_PARSED,()=>{clearWait();show("Flux trouvé, démarrage…");play()});
+   h.on(Hls.Events.ERROR,(_,d)=>{
+    if(!d.fatal)return;
+    clearWait();
+    show("Erreur HLS : "+(d.details||d.type)+(d.response&&d.response.code?" · HTTP "+d.response.code:"")+".");
+    if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!h.__shineRecovered){h.__shineRecovered=true;h.recoverMediaError();return}
+    if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&!h.__shineRetried){h.__shineRetried=true;h.startLoad();return}
+   });
+   h.attachMedia(v);
+  }else if(isHls&&(v.canPlayType("application/vnd.apple.mpegurl")||v.canPlayType("application/x-mpegURL"))){
+   const ready=()=>{clearWait();show("Flux trouvé, démarrage…");play()};
+   v.addEventListener("loadedmetadata",ready,{once:true});
+   v.addEventListener("canplay",ready,{once:true});
+   v.src=url;v.load();
+  }else if(isHls){
+   clearWait();show("Ce navigateur ne prend pas en charge ce flux HLS.");
+  }else{
+   const ready=()=>{clearWait();show("Vidéo reçue, démarrage…");play()};
+   v.addEventListener("loadedmetadata",ready,{once:true});
+   v.addEventListener("canplay",ready,{once:true});
+   v.src=url;v.load();
+  }
+ }catch(error){
+  clearWait();
+  console.error("SHINE PLAYER erreur lecteur film:",error);
+  show("Erreur interne du lecteur film : "+(error&&error.message?error.message:"initialisation impossible")+".");
+ }
+}
 function playMedia(item,kind){
+ if(kind==="movie"){playMovieMedia(item);return}
  const cfg=mediaPlayers[kind];
  if(!cfg||!item||!item.url){if(cfg)$(cfg.statusId).textContent="Adresse vidéo absente pour ce contenu.";return}
  if(kind==="movie")$("moviePlayStatus").textContent="Ouverture du lecteur…";
