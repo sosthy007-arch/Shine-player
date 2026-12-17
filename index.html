@@ -757,6 +757,13 @@ main{max-width:1500px;padding:18px}
 }
 @media(max-width:820px) and (orientation:landscape){#live .live-player-column{position:static}}
 .dashboard-top{justify-content:flex-end}
+.shine-cinema-series .shine-series-top{display:flex;align-items:center;gap:10px}
+.shine-cinema-series .shine-series-top strong{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shine-cinema-series .shine-series-top .series-back{width:auto!important;min-width:0!important;height:40px!important;flex:none!important;position:static!important;border-radius:999px!important;padding:0 14px!important;white-space:nowrap}
+.series-back{min-height:40px;padding:7px 14px!important;border-radius:999px!important;background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important;font-size:14px!important;font-weight:700;white-space:nowrap}
+.shine-cinema-movie .shine-volume-control,.shine-cinema-series .shine-volume-control{display:flex!important;visibility:visible!important;opacity:1!important}
+.shine-cinema-movie .shine-volume-control span,.shine-cinema-series .shine-volume-control span{font-size:18px;color:#fff}
+@media(max-width:700px){.shine-cinema-movie .shine-volume-control input,.shine-cinema-series .shine-volume-control input{width:84px}.shine-cinema-movie .shine-bottom-row{flex-wrap:wrap;justify-content:center;gap:8px}}
 </style>
 
 </head>
@@ -847,7 +854,7 @@ main{max-width:1500px;padding:18px}
   <div id="seriesLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement des séries…</span></div>
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
  <section id="seriesPlayerBox" class="series-video-overlay hidden" aria-label="Lecteur de série">
-  <div class="series-video-dialog shine-simple-player shine-cinema-series" id="seriesPlayerDialog"><div class="shine-video-frame"><video id="seriesPlayer" playsinline webkit-playsinline></video><div class="shine-series-top"><strong id="seriesPlayingTitle">Lecture de l’épisode</strong><button id="closeSeriesPlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-series-center"><button id="seriesBack10" type="button" aria-label="Reculer de 10 secondes">↶<small>10</small></button><button id="seriesTogglePlay" class="shine-center-play" type="button" aria-label="Lecture ou pause">Ⅱ</button><button id="seriesForward10" type="button" aria-label="Avancer de 10 secondes">↷<small>10</small></button></div><div class="shine-series-controls"><div class="shine-time-row"><span id="seriesCurrentTime">0:00</span><span id="seriesDuration">0:00</span></div><input id="seriesSeek" class="shine-seek" type="range" min="0" max="1000" value="0" aria-label="Position de l’épisode"><div class="shine-series-bottom"><button type="button" class="series-speed" aria-label="Vitesse">◴ Speed (1x)</button><button type="button" class="series-lock" aria-label="Verrouiller">▣ Lock</button><button type="button" class="series-episodes" aria-label="Épisodes">▤ Épisodes</button><button type="button" class="series-audio" aria-label="Audio et sous-titres">CC Audio &amp; Subtitles</button><button type="button" class="series-next" aria-label="Épisode suivant">▷ Next Episode</button><label class="shine-volume-control"><span>🔊</span><input id="seriesVolume" aria-label="Volume de l’épisode" type="range" min="0" max="1" step="0.05" value="1"></label><button id="seriesMute" type="button" aria-label="Son">🔊</button><button id="seriesFullscreen" type="button" aria-label="Plein écran">⛶</button></div></div></div><p id="seriesPlayStatus" class="shine-player-status">Lecteur Séries prêt.</p></div>
+  <div class="series-video-dialog shine-simple-player shine-cinema-series" id="seriesPlayerDialog"><div class="shine-video-frame"><video id="seriesPlayer" playsinline webkit-playsinline></video><div class="shine-series-top"><button type="button" class="series-back" id="seriesBackButton" aria-label="Retour">← Retour</button><strong id="seriesPlayingTitle">Lecture de l’épisode</strong><button id="closeSeriesPlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-series-center"><button id="seriesBack10" type="button" aria-label="Reculer de 10 secondes">↶<small>10</small></button><button id="seriesTogglePlay" class="shine-center-play" type="button" aria-label="Lecture ou pause">Ⅱ</button><button id="seriesForward10" type="button" aria-label="Avancer de 10 secondes">↷<small>10</small></button></div><div class="shine-series-controls"><div class="shine-time-row"><span id="seriesCurrentTime">0:00</span><span id="seriesDuration">0:00</span></div><input id="seriesSeek" class="shine-seek" type="range" min="0" max="1000" value="0" aria-label="Position de l’épisode"><div class="shine-series-bottom"><button type="button" class="series-speed" aria-label="Vitesse">◴ Speed (1x)</button><button type="button" class="series-lock" aria-label="Verrouiller">▣ Lock</button><button type="button" class="series-episodes" aria-label="Épisodes">▤ Épisodes</button><button type="button" class="series-audio" aria-label="Audio et sous-titres">CC Audio &amp; Subtitles</button><button type="button" class="series-prev" aria-label="Épisode précédent">◁ Prev Episode</button><button type="button" class="series-next" aria-label="Épisode suivant">▷ Next Episode</button><label class="shine-volume-control"><span>🔊</span><input id="seriesVolume" aria-label="Volume de l’épisode" type="range" min="0" max="1" step="0.05" value="1"></label><button id="seriesMute" type="button" aria-label="Son">🔊</button><button id="seriesFullscreen" type="button" aria-label="Plein écran">⛶</button></div></div></div><p id="seriesPlayStatus" class="shine-player-status">Lecteur Séries prêt.</p></div>
  </section>
  <section id="seriesDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails de la série">
   <div class="cinema-detail-backdrop"><img id="seriesDetailPoster" alt="Affiche de la série"></div><div class="cinema-detail-shade"></div>
@@ -1304,10 +1311,10 @@ $("connectXtream").onclick=async()=>{
 
 /* Lecteur natif Android (ExoPlayer) : utilisé dans l'APK, avec repli sur le lecteur web. */
 function shineNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable("ShinePlayer"))}catch(e){return false}}
-async function launchNative(urls,title,live,next){
+async function launchNative(urls,title,live,next,prev){
  try{
   // Sans bundler, Capacitor n'expose pas registerPlugin : on utilise Plugins ou nativePromise.
-  const cap=window.Capacitor,options={urls,title:title||"",live:!!live,next:!!next};
+  const cap=window.Capacitor,options={urls,title:title||"",live:!!live,next:!!next,prev:!!prev};
   let result;
   if(typeof cap.registerPlugin==="function")result=await cap.registerPlugin("ShinePlayer").play(options);
   else if(cap.Plugins&&cap.Plugins.ShinePlayer&&typeof cap.Plugins.ShinePlayer.play==="function")result=await cap.Plugins.ShinePlayer.play(options);
@@ -1540,9 +1547,11 @@ function playMedia(item,kind){
  const urls=item&&item.url&&shineNative()?nativeMediaUrls(item,kind):[];
  if(!urls.length){playMediaWeb(item,kind);return}
  message("Ouverture du lecteur natif…");
- launchNative(urls,item.name,false,kind==="series"&&!!nextEpisodeRef()).then(result=>{
+ launchNative(urls,item.name,false,kind==="series"&&!!nextEpisodeRef(),kind==="series"&&!!prevEpisodeRef()).then(result=>{
   if(result.error){message("Lecteur natif : "+result.error+" Essai du lecteur web…");playMediaWeb(item,kind)}
   else if(result.action==="next"&&kind==="series")setTimeout(()=>{if(!playNextEpisode())message("C'est le dernier épisode.")},0);
+  else if(result.action==="prev"&&kind==="series")setTimeout(()=>{if(!playPrevEpisode())message("C'est le premier épisode.")},0);
+  else if(result.action==="back"&&kind==="series"&&seriesPlayback&&seriesPlayback.item)setTimeout(()=>openSeries(seriesPlayback.item),0);
   else message("");
  });
 }
@@ -1813,6 +1822,19 @@ function nextEpisodeRef(){
  const keys=Object.keys(seasons).sort((a,b)=>Number(a)-Number(b));
  for(let i=keys.indexOf(season)+1;i<keys.length;i++)if((seasons[keys[i]]||[]).length)return {season:keys[i],index:0};
  return null;
+}
+function prevEpisodeRef(){
+ if(!seriesPlayback)return null;
+ const {seasons,season,index}=seriesPlayback;
+ if(index>0)return {season,index:index-1};
+ const keys=Object.keys(seasons).sort((a,b)=>Number(a)-Number(b));
+ for(let i=keys.indexOf(season)-1;i>=0;i--){const list=seasons[keys[i]]||[];if(list.length)return {season:keys[i],index:list.length-1}}
+ return null;
+}
+function playPrevEpisode(){
+ const prev=prevEpisodeRef();
+ if(!prev)return false;
+ return playSeriesEpisode(seriesPlayback.item,seriesPlayback.seasons,prev.season,prev.index);
 }
 function playNextEpisode(){
  const next=nextEpisodeRef();
@@ -2145,12 +2167,17 @@ if(liveFullscreenButton)liveFullscreenButton.onclick=()=>$("fullscreenPlayer").c
  const status=text=>{$("seriesPlayStatus").textContent=text};
  const next=box.querySelector(".series-next");
  if(next)next.onclick=e=>{e.stopPropagation();if(!playNextEpisode())status("C'est le dernier épisode.")};
- const episodes=box.querySelector(".series-episodes");
- if(episodes)episodes.onclick=e=>{
+ const prev=box.querySelector(".series-prev");
+ if(prev)prev.onclick=e=>{e.stopPropagation();if(!playPrevEpisode())status("C'est le premier épisode.")};
+ const goBack=(e,showEpisodes)=>{
   e.stopPropagation();
   const context=seriesPlayback;stopMediaPlayback("series");
-  if(context&&context.item)openSeries(context.item).then(()=>$("seriesSeasonArea").classList.remove("hidden"));
+  if(context&&context.item)openSeries(context.item).then(()=>{if(showEpisodes)$("seriesSeasonArea").classList.remove("hidden")});
  };
+ const episodes=box.querySelector(".series-episodes");
+ if(episodes)episodes.onclick=e=>goBack(e,true);
+ const back=box.querySelector(".series-back");
+ if(back)back.onclick=e=>goBack(e,false);
  const audio=box.querySelector(".series-audio");
  if(audio)audio.onclick=e=>{
   e.stopPropagation();

@@ -12,6 +12,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -43,6 +44,7 @@ public class PlayerActivity extends AppCompatActivity {
     private PlayerView playerView;
     private TextView statusView;
     private LinearLayout topBar;
+    private LinearLayout outerBar;
     private String[] urls;
     private int urlIndex = 0;
     private int retries = 0;
@@ -82,8 +84,8 @@ public class PlayerActivity extends AppCompatActivity {
         int pad = dp(10);
         topBar.setPadding(pad, pad, pad, pad);
 
-        Button back = makeButton("✕");
-        back.setOnClickListener(v -> close(null, null));
+        Button back = makeButton(live ? "✕" : "← Retour");
+        back.setOnClickListener(v -> close(null, live ? null : "back"));
         topBar.addView(back);
 
         TextView titleView = new TextView(this);
@@ -102,18 +104,56 @@ public class PlayerActivity extends AppCompatActivity {
             topBar.addView(prev);
             topBar.addView(next);
         }
+        if (!live && getIntent().getBooleanExtra("prevButton", false)) {
+            Button prevEpisode = makeButton("⏮");
+            prevEpisode.setOnClickListener(v -> close(null, "prev"));
+            topBar.addView(prevEpisode);
+        }
         if (!live && getIntent().getBooleanExtra("nextButton", false)) {
-            Button nextEpisode = makeButton("Épisode suivant ⏭");
+            Button nextEpisode = makeButton("⏭");
             nextEpisode.setOnClickListener(v -> close(null, "next"));
             topBar.addView(nextEpisode);
         }
-        root.addView(topBar, new FrameLayout.LayoutParams(
+        // Volume : bouton muet + curseur, pour les trois lecteurs.
+        final Button mute = makeButton("🔊");
+        final SeekBar volume = new SeekBar(this);
+        volume.setMax(100);
+        volume.setProgress(100);
+        volume.setLayoutParams(new LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT));
+        volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (player != null) player.setVolume(progress / 100f);
+                mute.setText(progress == 0 ? "🔇" : "🔊");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        mute.setOnClickListener(v -> {
+            if (volume.getProgress() == 0) volume.setProgress(100);
+            else volume.setProgress(0);
+        });
+        LinearLayout volumeRow = new LinearLayout(this);
+        volumeRow.setOrientation(LinearLayout.HORIZONTAL);
+        volumeRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        volumeRow.setPadding(pad, 0, pad, pad);
+        volumeRow.addView(mute);
+        volumeRow.addView(volume);
+        outerBar = new LinearLayout(this);
+        outerBar.setOrientation(LinearLayout.VERTICAL);
+        outerBar.setBackgroundColor(0x99000000);
+        topBar.setBackgroundColor(Color.TRANSPARENT);
+        outerBar.addView(topBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        outerBar.addView(volumeRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(outerBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
         playerView.setControllerVisibilityListener(new PlayerView.ControllerVisibilityListener() {
             @Override
             public void onVisibilityChanged(int visibility) {
-                topBar.setVisibility(visibility == View.VISIBLE ? View.VISIBLE : View.GONE);
+                outerBar.setVisibility(visibility == View.VISIBLE ? View.VISIBLE : View.GONE);
             }
         });
 
