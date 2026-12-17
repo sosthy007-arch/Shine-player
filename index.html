@@ -709,6 +709,12 @@ main{max-width:1500px;padding:18px}
 #seriesTrackMenu{position:absolute;z-index:20;right:14px;bottom:120px;max-height:55vh;overflow:auto;min-width:210px;display:flex;flex-direction:column;gap:6px;padding:10px;background:rgba(8,16,40,.96);border:1px solid #4c8de6;border-radius:10px}
 #seriesTrackMenu strong{font-size:11px;letter-spacing:1px;color:#9fc5ff;margin-top:4px}
 #seriesTrackMenu button{text-align:left;padding:9px 11px;background:#153b80;color:#fff;border:1px solid #477ac7;font-weight:normal}
+.poster-card.poster-only{cursor:pointer;padding:0;background:#0b2057;border:1px solid #3459a2;border-radius:10px;min-height:0!important}
+.media-content-column .poster-card.poster-only{background:#0b2057;border:1px solid #3459a2;min-height:0}
+.poster-card.poster-only .poster,.poster-card.poster-only .poster-placeholder{border-radius:9px}
+.poster-card.poster-only .poster-placeholder{flex-direction:column;gap:10px;padding:10px;text-align:center;font-size:30px}
+.poster-placeholder-name{font-size:12px;line-height:1.3;font-weight:700;color:#dbe7ff;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.poster-card.poster-only:active{transform:scale(.97)}
 </style>
 
 </head>
@@ -1588,28 +1594,36 @@ function mediaPosterCandidates(item){
 function itemType(item){return !item.url?"Série":item.extension!==undefined?"Film":"TV"}
 function card(item,type){
  const wrap=document.createElement("div");wrap.className="poster-card";
+ // Films et séries : l'affiche seule (le titre, le résumé et les favoris sont dans la fiche).
+ if(type!=="TV"){wrap.classList.add("poster-only");wrap.title=item.name||"";wrap.setAttribute("aria-label",item.name||"Affiche")}
  const candidates=mediaPosterCandidates(item);
  if(candidates.length){
   const img=document.createElement("img");img.className="poster";img.loading="lazy";img.decoding="async";img.alt=item.name||"Affiche";
   let imageIndex=0;img.src=candidates[imageIndex];
-  img.onerror=()=>{imageIndex++;if(imageIndex<candidates.length)img.src=candidates[imageIndex];else img.replaceWith(makePosterPlaceholder(type))};
+  img.onerror=()=>{imageIndex++;if(imageIndex<candidates.length)img.src=candidates[imageIndex];else img.replaceWith(makePosterPlaceholder(type,item.name))};
   wrap.appendChild(img);
- }else wrap.appendChild(makePosterPlaceholder(type));
+ }else wrap.appendChild(makePosterPlaceholder(type,item.name));
  const details=document.createElement("div");details.className="poster-details";
  const title=document.createElement("div");title.className="poster-name";title.textContent=item.name||"Contenu";details.appendChild(title);
  const meta=[item.year||item.releaseDate||item.releasedate,item.genre||item.group,item.rating?("★ "+item.rating):""].filter(Boolean).join(" · ");
  if(meta){const line=document.createElement("div");line.className="poster-meta";line.textContent=meta;details.appendChild(line)}
  const description=item.plot||item.description||item.overview||"";
  if(description){const summary=document.createElement("p");summary.className="poster-summary";summary.textContent=description;details.appendChild(summary)}
- wrap.appendChild(details);
+ if(type==="TV")wrap.appendChild(details);
  if(type==="TV"){
   const b=document.createElement("button");b.className="secondary";b.textContent="Regarder";b.onclick=()=>{if(play(item)!==false)page("live")};wrap.appendChild(b);
  }else{wrap.style.cursor="pointer";wrap.setAttribute("role","button");wrap.setAttribute("tabindex","0");wrap.onclick=()=>{const target=type==="Film"?"movies":"series";if($(target).classList.contains("hidden"))page(target);if(type==="Film")openMovieDetails(item);else if(item.id)openSeries(item)};wrap.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();wrap.click()}}}
- const fav=document.createElement("button");fav.className="secondary";fav.textContent=isFavorite(item)?"★":"☆";fav.setAttribute("aria-label","Favoris");fav.onclick=e=>{e.stopPropagation();toggleFavorite(item)};wrap.appendChild(fav);
+ const fav=document.createElement("button");fav.className="secondary";fav.textContent=isFavorite(item)?"★":"☆";fav.setAttribute("aria-label","Favoris");fav.onclick=e=>{e.stopPropagation();toggleFavorite(item)};if(type==="TV")wrap.appendChild(fav);
  return wrap;
 }
-function makePosterPlaceholder(type){
- const p=document.createElement("div");p.className="poster-placeholder";p.textContent=type==="TV"?"▶":type==="Film"?"🎬":"📺";return p;
+function makePosterPlaceholder(type,name){
+ const p=document.createElement("div");p.className="poster-placeholder";
+ const icon=type==="TV"?"▶":type==="Film"?"🎬":"📺";
+ if(type==="TV"||!name){p.textContent=icon;return p}
+ // Sans affiche, on affiche le titre pour que la carte reste reconnaissable.
+ const i=document.createElement("span");i.textContent=icon;
+ const n=document.createElement("span");n.className="poster-placeholder-name";n.textContent=name;
+ p.append(i,n);return p;
 }
 function renderList(target,list,type,query=""){
  const root=$(target),limit=Number(root.dataset.limit)||120;root.innerHTML="";
