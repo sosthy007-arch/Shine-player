@@ -14,7 +14,19 @@ if "PlayerActivity" not in m:
                 ' android:screenOrientation="sensorLandscape"'
                 ' android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" />\n')
     m = m.replace("</application>", activity + "    </application>", 1)
+# Android TV : écran sans tactile, lanceur « leanback » et bannière de l'accueil.
+if "android.software.leanback" not in m:
+    features = ('    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />\n'
+                '    <uses-feature android:name="android.software.leanback" android:required="false" />\n')
+    m = m.replace("<application", features + "    <application", 1)
+if "LEANBACK_LAUNCHER" not in m:
+    m, n = re.subn(r'(<category android:name="android.intent.category.LAUNCHER"\s*/>)',
+                   r'\1\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />', m, count=1)
+    assert n == 1, "catégorie LAUNCHER introuvable"
+if "android:banner" not in m:
+    m = m.replace("<application", '<application android:banner="@drawable/tv_banner"', 1)
 assert "PlayerActivity" in m and "usesCleartextTraffic" in m, "manifeste non modifié"
+assert "LEANBACK_LAUNCHER" in m and "android:banner" in m and "android.software.leanback" in m, "Android TV non appliqué"
 manifest.write_text(m, encoding="utf-8")
 
 g = gradle.read_text(encoding="utf-8")
