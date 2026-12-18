@@ -11,7 +11,9 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -50,6 +52,14 @@ public class PlayerActivity extends AppCompatActivity {
     private int retries = 0;
     private boolean live;
     private boolean finished = false;
+    // TV en direct : liste des chaînes affichée dans le lecteur, changement de chaîne sans fermer l'écran.
+    private String[] chNames;
+    private String[][] chUrls;
+    private int chIndex = 0;
+    private TextView titleViewRef;
+    private FrameLayout channelPanel;
+    private ListView channelList;
+    private Button playPauseButton;
     private long startMs = 0;
     private boolean startApplied = false;
     private String firstError = null;
@@ -62,6 +72,14 @@ public class PlayerActivity extends AppCompatActivity {
         String title = getIntent().getStringExtra("title");
         live = getIntent().getBooleanExtra("live", false);
         startMs = getIntent().getLongExtra("startMs", 0L);
+        String[] names = getIntent().getStringArrayExtra("chNames");
+        String[] joined = getIntent().getStringArrayExtra("chUrls");
+        if (live && names != null && joined != null && names.length == joined.length && names.length > 0) {
+            chNames = names;
+            chUrls = new String[joined.length][];
+            for (int i = 0; i < joined.length; i++) chUrls[i] = joined[i].split("\n");
+            chIndex = Math.max(0, Math.min(names.length - 1, getIntent().getIntExtra("chIndex", 0)));
+        }
         if (urls == null || urls.length == 0) {
             close("Aucune adresse de lecture.", null);
             return;
@@ -97,15 +115,24 @@ public class PlayerActivity extends AppCompatActivity {
         titleView.setTextSize(16);
         titleView.setSingleLine(true);
         titleView.setPadding(dp(12), 0, dp(12), 0);
+        titleViewRef = titleView;
         topBar.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         if (live) {
             Button prev = makeButton("⏮");
-            prev.setOnClickListener(v -> close(null, "prev"));
+            prev.setOnClickListener(v -> { if (chNames != null) switchChannel(-1); else close(null, "prev"); });
             Button next = makeButton("⏭");
-            next.setOnClickListener(v -> close(null, "next"));
+            next.setOnClickListener(v -> { if (chNames != null) switchChannel(1); else close(null, "next"); });
+            playPauseButton = makeButton("⏸");
+            playPauseButton.setOnClickListener(v -> togglePlayPause());
             topBar.addView(prev);
+            topBar.addView(playPauseButton);
             topBar.addView(next);
+            if (chNames != null) {
+                Button list = makeButton("☰ Chaînes");
+                list.setOnClickListener(v -> toggleChannelPanel());
+                topBar.addView(list);
+            }
         }
         if (!live && getIntent().getBooleanExtra("prevButton", false)) {
             Button prevEpisode = makeButton("⏮");
@@ -160,6 +187,36 @@ public class PlayerActivity extends AppCompatActivity {
             }
         });
 
+        if (live && chNames != null) {
+            channelPanel = new FrameLayout(this);
+            channelPanel.setBackgroundColor(0xE6000000);
+            channelPanel.setVisibility(View.GONE);
+            channelList = new ListView(this);
+            channelList.setDivider(null);
+            channelList.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, chNames) {
+                @Override
+                public View getView(int position, View convertView, ViewGroup parent) {
+                    TextView row = (TextView) super.getView(position, convertView, parent);
+                    row.setTextColor(position == chIndex ? 0xFFF0CF85 : Color.WHITE);
+                    row.setTextSize(16);
+                    row.setSingleLine(true);
+                    row.setPadding(dp(16), dp(10), dp(16), dp(10));
+                    row.setText((position == chIndex ? "▶ " : "") + chNames[position]);
+                    return row;
+                }
+            });
+            channelList.setOnItemClickListener((parent, view, position, id) -> {
+                switchTo(position);
+                channelPanel.setVisibility(View.GONE);
+            });
+            channelPanel.addView(channelList, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                    dp(340), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+            panelParams.topMargin = dp(64);
+            root.addView(channelPanel, panelParams);
+        }
+
         statusView = new TextView(this);
         statusView.setTextColor(Color.WHITE);
         statusView.setTextSize(15);
@@ -175,6 +232,44 @@ public class PlayerActivity extends AppCompatActivity {
         setContentView(root);
         hideSystemBars();
         initPlayer();
+    }
+
+    private void togglePlayPause() {
+        if (player == null) return;
+        boolean playing = player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED;
+        player.setPlayWhenReady(!playing);
+        if (playPauseButton != null) playPauseButton.setText(playing ? "▶" : "⏸");
+    }
+
+    private void toggleChannelPanel() {
+        if (channelPanel == null) return;
+        boolean show = channelPanel.getVisibility() != View.VISIBLE;
+        channelPanel.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            ((ArrayAdapter<?>) channelList.getAdapter()).notifyDataSetChanged();
+            channelList.setSelection(Math.max(0, chIndex - 3));
+            channelList.requestFocus();
+        }
+    }
+
+    private void switchChannel(int step) {
+        if (chNames == null) return;
+        switchTo((chIndex + step + chNames.length) % chNames.length);
+    }
+
+    private void switchTo(int index) {
+        if (chNames == null || index < 0 || index >= chNames.length || player == null) return;
+        chIndex = index;
+        urls = chUrls[index];
+        urlIndex = 0;
+        retries = 0;
+        firstError = null;
+        if (titleViewRef != null) titleViewRef.setText(chNames[index]);
+        if (playPauseButton != null) playPauseButton.setText("⏸");
+        statusView.setText("Connexion au flux…");
+        statusView.setVisibility(View.VISIBLE);
+        loadCurrent();
+        if (channelList != null) ((ArrayAdapter<?>) channelList.getAdapter()).notifyDataSetChanged();
     }
 
     private Button makeButton(String text) {
@@ -230,6 +325,11 @@ public class PlayerActivity extends AppCompatActivity {
                     statusView.setText("Mise en mémoire tampon…");
                     statusView.setVisibility(View.VISIBLE);
                 }
+            }
+
+            @Override
+            public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                if (playPauseButton != null) playPauseButton.setText(playWhenReady ? "⏸" : "▶");
             }
 
             @Override
@@ -313,6 +413,7 @@ public class PlayerActivity extends AppCompatActivity {
         Intent result = new Intent();
         if (error != null) result.putExtra("error", error);
         if (action != null) result.putExtra("action", action);
+        if (chNames != null) result.putExtra("channelIndex", chIndex);
         if (!live && player != null) {
             long duration = player.getDuration();
             result.putExtra("positionMs", Math.max(0L, player.getCurrentPosition()));
@@ -324,6 +425,10 @@ public class PlayerActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        if (channelPanel != null && channelPanel.getVisibility() == View.VISIBLE) {
+            channelPanel.setVisibility(View.GONE);
+            return;
+        }
         close(null, null);
     }
 
