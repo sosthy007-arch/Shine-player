@@ -881,6 +881,8 @@ main{max-width:1500px;padding:18px}
  <button class="secondary" id="logout">Déconnecter le compte</button>
  <h4>Abonnement</h4><p class="muted">Consultez votre statut, copiez votre identifiant et voyez les moyens de paiement.</p>
  <button id="openPayment" data-go="payment">💳 Abonnement</button>
+ <h4>Assistance</h4><p class="muted">Contactez le support SHINE PLAYER pour signaler un problème ou suivre votre demande.</p>
+ <button id="shineSupportOpen" type="button">✉ Assistance / Messagerie support</button>
  <div class="notice" style="margin-top:15px">L'identifiant Device ID ne constitue pas une activation serveur. La validation d'un appareil nécessite un backend sécurisé.</div>
 </section>
 
@@ -2232,12 +2234,12 @@ if(liveFullscreenButton)liveFullscreenButton.onclick=()=>$("fullscreenPlayer").c
 /* SHINE PLAYER SUPPORT — accès intégré à l'application */
 (()=>{
  const style=document.createElement("style");
- style.textContent="#shineSupportOpen{position:fixed;right:12px;bottom:82px;z-index:9000;background:#d8ad52;color:#090909;border:1px solid #f3d58f;border-radius:28px;padding:11px 15px;font-weight:800;box-shadow:0 4px 18px #0008}#shineSupportLayer{position:fixed;inset:0;z-index:10001;background:#000e;display:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#shineSupportLayer.show{display:flex;flex-direction:column}#shineSupportLayer .supportTop{height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#090909;border-bottom:1px solid #d8ad52;color:#d8ad52;font-weight:bold}#shineSupportLayer .supportTop button{background:#222;color:#fff;border:1px solid #555;padding:7px 12px}#shineSupportFrame{width:100%;height:calc(100% - 52px);border:0;background:#080808}";
+ style.textContent="#shineSupportLayer{position:fixed;inset:0;z-index:10001;background:#000e;display:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#shineSupportLayer.show{display:flex;flex-direction:column}#shineSupportLayer .supportTop{height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#090909;border-bottom:1px solid #d8ad52;color:#d8ad52;font-weight:bold}#shineSupportLayer .supportTop button{background:#222;color:#fff;border:1px solid #555;padding:7px 12px}#shineSupportFrame{width:100%;height:calc(100% - 52px);border:0;background:#080808}";
  document.head.appendChild(style);
- const btn=document.createElement("button");btn.id="shineSupportOpen";btn.type="button";btn.textContent="✉ Assistance";btn.setAttribute("aria-label","Ouvrir le support SHINE PLAYER");
+ const btn=document.getElementById("shineSupportOpen");
  const layer=document.createElement("div");layer.id="shineSupportLayer";layer.innerHTML='<div class="supportTop"><span>SHINE PLAYER SUPPORT</span><button type="button" id="shineSupportClose">Fermer ✕</button></div><iframe id="shineSupportFrame" title="Messagerie SHINE PLAYER SUPPORT" src="https://sosthy007-arch.github.io/Shine-player/support.html"></iframe>';
- document.body.append(btn,layer);
- btn.addEventListener("click",()=>layer.classList.add("show"));
+ document.body.append(layer);
+ if(btn)btn.addEventListener("click",()=>layer.classList.add("show"));
  layer.querySelector("#shineSupportClose").addEventListener("click",()=>layer.classList.remove("show"));
 })();
 
