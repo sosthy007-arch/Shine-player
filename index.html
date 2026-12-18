@@ -1311,10 +1311,39 @@ $("connectXtream").onclick=async()=>{
 
 /* Lecteur natif Android (ExoPlayer) : utilisé dans l'APK, avec repli sur le lecteur web. */
 function shineNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable("ShinePlayer"))}catch(e){return false}}
-async function launchNative(urls,title,live,next,prev){
+/* Reprise de lecture : position mémorisée par film ou épisode (sans identifiants dans la clé). */
+const POS_KEY="shine_positions",resumeKey={movie:"",series:""};
+function posId(item){return String((item&&item.url)||"").replace(/([?&])(username|password|server)=[^&]*/g,"$1")}
+function readPositions(){try{return JSON.parse(localStorage.getItem(POS_KEY)||"{}")||{}}catch(e){return{}}}
+function savePosition(id,seconds,duration){
+ if(!id||!isFinite(seconds)||seconds<0)return;
+ try{
+  const all=readPositions();
+  if(duration>0&&(seconds<15||seconds>duration-30))delete all[id];
+  else all[id]={t:Math.floor(seconds),d:Math.floor(duration||0),ts:Date.now()};
+  const keys=Object.keys(all);
+  if(keys.length>200)keys.sort((a,b)=>all[a].ts-all[b].ts).slice(0,keys.length-200).forEach(k=>delete all[k]);
+  localStorage.setItem(POS_KEY,JSON.stringify(all));
+ }catch(e){}
+}
+function savedPosition(id){const e=id&&readPositions()[id];return e&&e.t>=15?e.t:0}
+function formatTime(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return(h?h+" h ":"")+String(m).padStart(h?2:1,"0")+" min "+String(s).padStart(2,"0")+" s"}
+(function wireResume(){
+ [["movie","moviePlayer","moviePlayStatus"],["series","seriesPlayer","seriesPlayStatus"]].forEach(([kind,videoId,statusId])=>{
+  const v=$(videoId);if(!v)return;let last=0;
+  v.addEventListener("loadedmetadata",()=>{
+   const t=savedPosition(resumeKey[kind]);
+   if(t&&isFinite(v.duration)&&t<v.duration-30){try{v.currentTime=t;const st=$(statusId);if(st)st.textContent="Reprise à "+formatTime(t)}catch(e){}}
+  });
+  v.addEventListener("timeupdate",()=>{const now=Date.now();if(now-last>5000&&v.currentTime>0){last=now;savePosition(resumeKey[kind],v.currentTime,v.duration)}});
+  v.addEventListener("pause",()=>{if(v.currentTime>0)savePosition(resumeKey[kind],v.currentTime,v.duration)});
+  v.addEventListener("ended",()=>savePosition(resumeKey[kind],v.duration,v.duration));
+ });
+})();
+async function launchNative(urls,title,live,next,prev,startMs){
  try{
   // Sans bundler, Capacitor n'expose pas registerPlugin : on utilise Plugins ou nativePromise.
-  const cap=window.Capacitor,options={urls,title:title||"",live:!!live,next:!!next,prev:!!prev};
+  const cap=window.Capacitor,options={urls,title:title||"",live:!!live,next:!!next,prev:!!prev,startMs:Math.max(0,Math.floor(startMs||0))};
   let result;
   if(typeof cap.registerPlugin==="function")result=await cap.registerPlugin("ShinePlayer").play(options);
   else if(cap.Plugins&&cap.Plugins.ShinePlayer&&typeof cap.Plugins.ShinePlayer.play==="function")result=await cap.Plugins.ShinePlayer.play(options);
@@ -1544,10 +1573,13 @@ function playMovieMedia(item){
 }
 function playMedia(item,kind){
  if(!guardPlayback())return;
+ resumeKey[kind]=posId(item);
  const urls=item&&item.url&&shineNative()?nativeMediaUrls(item,kind):[];
  if(!urls.length){playMediaWeb(item,kind);return}
  message("Ouverture du lecteur natif…");
- launchNative(urls,item.name,false,kind==="series"&&!!nextEpisodeRef(),kind==="series"&&!!prevEpisodeRef()).then(result=>{
+ const startAt=savedPosition(resumeKey[kind]);
+ launchNative(urls,item.name,false,kind==="series"&&!!nextEpisodeRef(),kind==="series"&&!!prevEpisodeRef(),startAt*1000).then(result=>{
+  if(!result.error&&result.durationMs>0)savePosition(resumeKey[kind],result.positionMs/1000,result.durationMs/1000);
   if(result.error){message("Lecteur natif : "+result.error+" Essai du lecteur web…");playMediaWeb(item,kind)}
   else if(result.action==="next"&&kind==="series")setTimeout(()=>{if(!playNextEpisode())message("C'est le dernier épisode.")},0);
   else if(result.action==="prev"&&kind==="series")setTimeout(()=>{if(!playPrevEpisode())message("C'est le premier épisode.")},0);
@@ -1556,6 +1588,7 @@ function playMedia(item,kind){
  });
 }
 function playMediaWeb(item,kind){
+ resumeKey[kind]=posId(item);
  if(kind==="movie"){playMovieMedia(item);return}
  const cfg=mediaPlayers[kind];
  if(!cfg||!item||!item.url){if(cfg)$(cfg.statusId).textContent="Adresse vidéo absente pour ce contenu.";return}

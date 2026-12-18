@@ -41,6 +41,7 @@ public class ShinePlayerPlugin extends Plugin {
         intent.putExtra("live", Boolean.TRUE.equals(call.getBoolean("live", false)));
         intent.putExtra("nextButton", Boolean.TRUE.equals(call.getBoolean("next", false)));
         intent.putExtra("prevButton", Boolean.TRUE.equals(call.getBoolean("prev", false)));
+        intent.putExtra("startMs", (long) call.getInt("startMs", 0));
         startActivityForResult(call, intent, "playerResult");
     }
 
@@ -54,6 +55,10 @@ public class ShinePlayerPlugin extends Plugin {
             String action = data.getStringExtra("action");
             if (error != null) out.put("error", error);
             if (action != null) out.put("action", action);
+            if (data.hasExtra("positionMs")) {
+                out.put("positionMs", (double) data.getLongExtra("positionMs", 0L));
+                out.put("durationMs", (double) data.getLongExtra("durationMs", 0L));
+            }
         }
         call.resolve(out);
     }

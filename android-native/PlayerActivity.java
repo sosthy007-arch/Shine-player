@@ -50,6 +50,8 @@ public class PlayerActivity extends AppCompatActivity {
     private int retries = 0;
     private boolean live;
     private boolean finished = false;
+    private long startMs = 0;
+    private boolean startApplied = false;
     private String firstError = null;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -59,6 +61,7 @@ public class PlayerActivity extends AppCompatActivity {
         urls = getIntent().getStringArrayExtra("urls");
         String title = getIntent().getStringExtra("title");
         live = getIntent().getBooleanExtra("live", false);
+        startMs = getIntent().getLongExtra("startMs", 0L);
         if (urls == null || urls.length == 0) {
             close("Aucune adresse de lecture.", null);
             return;
@@ -238,7 +241,20 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void loadCurrent() {
-        player.setMediaItem(MediaItem.fromUri(urls[urlIndex]));
+        if (!live && !startApplied && startMs > 0) {
+            startApplied = true;
+            player.setMediaItem(MediaItem.fromUri(urls[urlIndex]), startMs);
+            long total = startMs / 1000;
+            String where = String.format(java.util.Locale.FRANCE, "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60);
+            statusView.setText("Reprise à " + where);
+            statusView.setVisibility(View.VISIBLE);
+            handler.postDelayed(() -> {
+                if (!finished && statusView != null && player != null
+                        && player.getPlaybackState() == Player.STATE_READY) statusView.setVisibility(View.GONE);
+            }, 2500L);
+        } else {
+            player.setMediaItem(MediaItem.fromUri(urls[urlIndex]));
+        }
         player.setPlayWhenReady(true);
         player.prepare();
     }
@@ -297,6 +313,11 @@ public class PlayerActivity extends AppCompatActivity {
         Intent result = new Intent();
         if (error != null) result.putExtra("error", error);
         if (action != null) result.putExtra("action", action);
+        if (!live && player != null) {
+            long duration = player.getDuration();
+            result.putExtra("positionMs", Math.max(0L, player.getCurrentPosition()));
+            result.putExtra("durationMs", duration > 0 ? duration : 0L);
+        }
         setResult(RESULT_OK, result);
         finish();
     }
