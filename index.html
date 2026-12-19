@@ -1277,8 +1277,21 @@ $("connectXtream").onclick=async()=>{
    $("xtreamStatus").textContent="Catalogues restaurés depuis cet appareil : aucun nouveau téléchargement nécessaire.";
    message("Vos catalogues ont été restaurés depuis cet appareil.");return;
   }
-  const safeCategories=async action=>{const data=await xtreamRequest(action);if(!Array.isArray(data))throw Error("Catégories IPTV invalides ("+action+").");return data;};
-  const [liveCats,vodCats,seriesCats]=await Promise.all([safeCategories("get_live_categories"),safeCategories("get_vod_categories"),safeCategories("get_series_categories")]);
+  // Certains fournisseurs répondent autrement qu'avec un tableau (objet indexé, faux, vide) ou refusent une requête quand
+  // plusieurs arrivent en même temps. On accepte ces formes, on réessaie une fois, et seules les chaînes TV sont indispensables.
+  const asList=data=>Array.isArray(data)?data:(data&&typeof data==="object"?Object.values(data).filter(x=>x&&typeof x==="object"):null);
+  const safeCategories=async(action,required)=>{
+   let last=null;
+   for(let attempt=0;attempt<2;attempt++){
+    try{const list=asList(await xtreamRequest(action));if(list)return list;last=Error("Catégories IPTV invalides ("+action+").")}
+    catch(error){last=error}
+    if(attempt===0)await new Promise(r=>setTimeout(r,700));
+   }
+   if(required)throw last;
+   console.warn("SHINE: "+action+" ignoré",last&&last.message);
+   return [];
+  };
+  const [liveCats,vodCats,seriesCats]=await Promise.all([safeCategories("get_live_categories",true),safeCategories("get_vod_categories",false),safeCategories("get_series_categories",false)]);
   // Repartir d'un catalogue vide : les contenus d'un autre compte ne doivent pas rester.
   const accountKey=catalogOwnerKey(),sameAccount=read("catalog_account",cachedOwner)===accountKey;
   const previous={channels,movies,series};
