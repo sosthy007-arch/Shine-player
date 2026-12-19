@@ -731,7 +731,7 @@ main{max-width:1500px;padding:18px}
  #live .live-channel-column{order:3;display:block;overflow:visible;background:transparent}
  #livePlayerStage.shine-simple-player{border-radius:0!important;border:0!important;border-bottom:1px solid #2a4a96!important;box-shadow:none!important}
  #live #livePlayerStage:not(:fullscreen) .shine-player-top{display:none}
- #live #livePlayerStage:not(:fullscreen) .shine-player-toolbar{position:static;background:#0a1a45;border-top:1px solid #2a4a96;padding:8px 10px;gap:8px;justify-content:space-between;flex-wrap:nowrap}
+ #live #livePlayerStage:not(:fullscreen) .shine-player-toolbar{position:static;background:#0a1a45;border-top:1px solid #2a4a96;padding:8px 10px;gap:8px;justify-content:center;flex-wrap:wrap}
  #live #livePlayerStage .shine-player-toolbar button{width:48px;height:48px;min-width:48px;min-height:48px!important;padding:0!important;border-radius:50%!important;font-size:19px;background:#123577!important;border:1px solid #3f74d4!important}
  #live #livePlayerStage .shine-player-toolbar #liveTogglePlay{width:auto;min-width:92px;border-radius:26px!important;font-size:17px;background:linear-gradient(#f0cf85,#d4a24a)!important;color:#10224f!important;border-color:#f0cf85!important}
  #live #livePlayerStage .shine-volume-control{display:none}
@@ -765,6 +765,31 @@ main{max-width:1500px;padding:18px}
 .shine-cinema-movie .shine-volume-control span,.shine-cinema-series .shine-volume-control span{font-size:18px;color:#fff}
 @media(max-width:700px){.shine-cinema-movie .shine-volume-control input,.shine-cinema-series .shine-volume-control input{width:84px}.shine-cinema-movie .shine-bottom-row{flex-wrap:wrap;justify-content:center;gap:8px}}
 #liveChannelsButton{width:auto!important;min-width:0!important;padding:0 14px!important;border-radius:26px!important;font-size:14px!important;white-space:nowrap}
+/* ===== Interfaces des lecteurs : bandeau, reprise, épisode suivant, focus télécommande ===== */
+button:focus-visible,.poster-card:focus-visible,.continue-card:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f0cf85!important;outline-offset:2px}
+.live-banner{position:absolute;left:12px;top:12px;z-index:25;display:flex;align-items:center;gap:10px;max-width:78%;padding:8px 14px;border-radius:12px;background:rgba(6,20,61,.88);border:1px solid #f0cf85;color:#fff;pointer-events:none}
+.live-banner.hidden{display:none}
+.live-banner-num{font:700 20px/1 system-ui;color:#f0cf85}
+.live-banner strong{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-banner small{color:#9fc0f7;white-space:nowrap}
+#liveLastChannel,#liveAspect{width:auto!important;min-width:0!important;padding:0 14px!important;border-radius:26px!important;font-size:14px!important;white-space:nowrap}
+.continue-box{margin:8px 0 14px}
+.continue-box.hidden{display:none}
+.continue-box h3{margin:0 0 8px;font-size:15px;letter-spacing:1px;color:#f0cf85}
+.continue-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.continue-row::-webkit-scrollbar{display:none}
+.continue-card{flex:0 0 118px;padding:0;border:0;background:transparent;color:#fff;text-align:left;cursor:pointer}
+.continue-art{position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#0f2b6c;border:1px solid #2e5bb5}
+.continue-art img{width:100%;height:100%;object-fit:cover;display:block}
+.continue-bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.6)}
+.continue-bar span{display:block;height:100%;background:#f0cf85}
+.continue-name{margin-top:5px;font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.series-episode-button.watched{opacity:.7}
+.next-episode-card{position:absolute;right:12px;bottom:84px;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:calc(100% - 24px);padding:12px 14px;border-radius:14px;background:rgba(6,20,61,.94);border:1px solid #f0cf85;color:#fff}
+.next-episode-card.hidden{display:none}
+.next-episode-card small{display:block;color:#9fc0f7}
+.next-episode-card strong{display:block;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-episode-card button{min-height:42px;border-radius:999px;padding:0 14px}
 </style>
 
 </head>
@@ -831,12 +856,13 @@ main{max-width:1500px;padding:18px}
  <div class="live-three-columns">
   <aside class="live-category-column"><div class="live-list-title">CATÉGORIES</div><div id="liveCategories" class="live-category-list"></div></aside>
   <section class="live-channel-column"><div class="live-list-title">CHAÎNES <span id="catalogStatus" class="muted"></span></div><input id="liveSearch" placeholder="Rechercher..."><div id="liveList" class="grid live-channel-list"></div><div class="media-count-footer">TOTAL : <strong id="liveColumnCount">0 chaîne</strong></div></section>
-  <section class="live-player-column"><div id="livePlayerStage" class="shine-simple-player shine-live-player" tabindex="0"><div class="shine-player-top"><strong id="liveOverlayTitle">Choisissez une chaîne</strong><span id="liveOverlayStatus">TV EN DIRECT</span></div><div class="shine-video-frame"><video id="player" tabindex="0" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">▶ / Ⅱ</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><button id="liveFullscreen" type="button" aria-label="Plein écran">⛶</button><button id="liveChannelsButton" type="button" aria-label="Liste des chaînes">☰ Chaînes</button><label class="shine-volume-control">Volume <input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></label></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME EN COURS</strong><p class="muted">Le guide détaillé dépend des informations EPG envoyées par votre fournisseur IPTV.</p></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></section>
+  <section class="live-player-column"><div id="livePlayerStage" class="shine-simple-player shine-live-player" tabindex="0"><div id="liveBanner" class="live-banner hidden" role="status"></div><div class="shine-player-top"><strong id="liveOverlayTitle">Choisissez une chaîne</strong><span id="liveOverlayStatus">TV EN DIRECT</span></div><div class="shine-video-frame"><video id="player" tabindex="0" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">▶ / Ⅱ</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><button id="liveFullscreen" type="button" aria-label="Plein écran">⛶</button><button id="liveChannelsButton" type="button" aria-label="Liste des chaînes">☰ Chaînes</button><button id="liveLastChannel" type="button" aria-label="Chaîne précédente">↺</button><button id="liveAspect" type="button" aria-label="Format de l'image">Format : Ajusté</button><label class="shine-volume-control">Volume <input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></label></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME EN COURS</strong><p class="muted">Le guide détaillé dépend des informations EPG envoyées par votre fournisseur IPTV.</p></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></section>
  </div>
 </section>
 
 <section id="movies" class="panel hidden media-screen">
   <div id="moviesLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement des films…</span></div>
+ <div id="continueMovies" class="continue-box hidden"></div>
  <div class="media-heading"><h2>FILMS</h2><input id="movieSearch" placeholder="Rechercher un film..."></div>
  <section id="movieDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails du film">
   <div class="cinema-detail-backdrop"><img id="movieDetailBackdrop" alt=""></div><div class="cinema-detail-shade"></div>
@@ -853,9 +879,10 @@ main{max-width:1500px;padding:18px}
 </section>
 <section id="series" class="panel hidden media-screen">
   <div id="seriesLoading" class="catalog-loading hidden" role="status" aria-live="polite"><span class="catalog-loading-ring"></span><span>Chargement des séries…</span></div>
+ <div id="continueSeries" class="continue-box hidden"></div>
  <div class="media-heading"><h2>SÉRIES</h2><input id="seriesSearch" placeholder="Rechercher une série..."></div>
  <section id="seriesPlayerBox" class="series-video-overlay hidden" aria-label="Lecteur de série">
-  <div class="series-video-dialog shine-simple-player shine-cinema-series" id="seriesPlayerDialog"><div class="shine-video-frame"><video id="seriesPlayer" playsinline webkit-playsinline></video><div class="shine-series-top"><button type="button" class="series-back" id="seriesBackButton" aria-label="Retour">← Retour</button><strong id="seriesPlayingTitle">Lecture de l’épisode</strong><button id="closeSeriesPlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-series-center"><button id="seriesBack10" type="button" aria-label="Reculer de 10 secondes">↶<small>10</small></button><button id="seriesTogglePlay" class="shine-center-play" type="button" aria-label="Lecture ou pause">Ⅱ</button><button id="seriesForward10" type="button" aria-label="Avancer de 10 secondes">↷<small>10</small></button></div><div class="shine-series-controls"><div class="shine-time-row"><span id="seriesCurrentTime">0:00</span><span id="seriesDuration">0:00</span></div><input id="seriesSeek" class="shine-seek" type="range" min="0" max="1000" value="0" aria-label="Position de l’épisode"><div class="shine-series-bottom"><button type="button" class="series-speed" aria-label="Vitesse">◴ Speed (1x)</button><button type="button" class="series-lock" aria-label="Verrouiller">▣ Lock</button><button type="button" class="series-episodes" aria-label="Épisodes">▤ Épisodes</button><button type="button" class="series-audio" aria-label="Audio et sous-titres">CC Audio &amp; Subtitles</button><button type="button" class="series-prev" aria-label="Épisode précédent">◁ Prev Episode</button><button type="button" class="series-next" aria-label="Épisode suivant">▷ Next Episode</button><label class="shine-volume-control"><span>🔊</span><input id="seriesVolume" aria-label="Volume de l’épisode" type="range" min="0" max="1" step="0.05" value="1"></label><button id="seriesMute" type="button" aria-label="Son">🔊</button><button id="seriesFullscreen" type="button" aria-label="Plein écran">⛶</button></div></div></div><p id="seriesPlayStatus" class="shine-player-status">Lecteur Séries prêt.</p></div>
+  <div class="series-video-dialog shine-simple-player shine-cinema-series" id="seriesPlayerDialog"><div class="shine-video-frame"><video id="seriesPlayer" playsinline webkit-playsinline></video><div id="nextEpisodeCard" class="next-episode-card hidden" role="status"><div><small>Épisode suivant dans <b id="nextEpisodeCount">8</b> s</small><strong id="nextEpisodeTitle"></strong></div><button id="nextEpisodeNow" type="button">Lire maintenant</button><button id="nextEpisodeCancel" type="button" class="secondary">Annuler</button></div><div class="shine-series-top"><button type="button" class="series-back" id="seriesBackButton" aria-label="Retour">← Retour</button><strong id="seriesPlayingTitle">Lecture de l’épisode</strong><button id="closeSeriesPlayer" type="button" aria-label="Fermer">✕</button></div><div class="shine-series-center"><button id="seriesBack10" type="button" aria-label="Reculer de 10 secondes">↶<small>10</small></button><button id="seriesTogglePlay" class="shine-center-play" type="button" aria-label="Lecture ou pause">Ⅱ</button><button id="seriesForward10" type="button" aria-label="Avancer de 10 secondes">↷<small>10</small></button></div><div class="shine-series-controls"><div class="shine-time-row"><span id="seriesCurrentTime">0:00</span><span id="seriesDuration">0:00</span></div><input id="seriesSeek" class="shine-seek" type="range" min="0" max="1000" value="0" aria-label="Position de l’épisode"><div class="shine-series-bottom"><button type="button" class="series-speed" aria-label="Vitesse">◴ Speed (1x)</button><button type="button" class="series-lock" aria-label="Verrouiller">▣ Lock</button><button type="button" class="series-episodes" aria-label="Épisodes">▤ Épisodes</button><button type="button" class="series-audio" aria-label="Audio et sous-titres">CC Audio &amp; Subtitles</button><button type="button" class="series-prev" aria-label="Épisode précédent">◁ Prev Episode</button><button type="button" class="series-next" aria-label="Épisode suivant">▷ Next Episode</button><label class="shine-volume-control"><span>🔊</span><input id="seriesVolume" aria-label="Volume de l’épisode" type="range" min="0" max="1" step="0.05" value="1"></label><button id="seriesMute" type="button" aria-label="Son">🔊</button><button id="seriesFullscreen" type="button" aria-label="Plein écran">⛶</button></div></div></div><p id="seriesPlayStatus" class="shine-player-status">Lecteur Séries prêt.</p></div>
  </section>
  <section id="seriesDetailOverlay" class="cinema-detail-overlay hidden" aria-label="Détails de la série">
   <div class="cinema-detail-backdrop"><img id="seriesDetailPoster" alt="Affiche de la série"></div><div class="cinema-detail-shade"></div>
@@ -1063,6 +1090,7 @@ function stopLivePlayback(){
 }
 function stopMediaPlayback(kind){
  const cfg=mediaPlayers[kind];if(!cfg)return;
+ if(kind==="series")hideNextEpisodeCard();
  if(cfg.hls){try{cfg.hls.destroy()}catch(e){}cfg.hls=null}
  const v=$(cfg.videoId);
  if(v){
@@ -1356,12 +1384,26 @@ function shineNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatfor
 const POS_KEY="shine_positions",resumeKey={movie:"",series:""};
 function posId(item){return String((item&&item.url)||"").replace(/([?&])(username|password|server)=[^&]*/g,"$1")}
 function readPositions(){try{return JSON.parse(localStorage.getItem(POS_KEY)||"{}")||{}}catch(e){return{}}}
-function savePosition(id,seconds,duration){
+const WATCHED_KEY="shine_watched",resumeMeta={movie:null,series:null};
+function readWatched(){try{return JSON.parse(localStorage.getItem(WATCHED_KEY)||"{}")||{}}catch(e){return{}}}
+function isWatched(id){return !!(id&&readWatched()[id])}
+function markWatched(id){
+ try{const w=readWatched();w[id]=Date.now();const ks=Object.keys(w);
+  if(ks.length>1500)ks.sort((a,b)=>w[a]-w[b]).slice(0,ks.length-1500).forEach(k=>delete w[k]);
+  localStorage.setItem(WATCHED_KEY,JSON.stringify(w))}catch(e){}
+}
+function metaFor(item,kind){
+ if(kind==="series"&&seriesPlayback&&seriesPlayback.item){const s=seriesPlayback.item;return{k:"series",id:String(s.id),name:(item&&item.name)||s.name||"Série",logo:s.logo||""}}
+ if(kind==="movie"&&item&&item.id!==undefined){return{k:"movie",id:String(item.id),name:item.name||"Film",logo:item.logo||""}}
+ return null;
+}
+function savePosition(id,seconds,duration,meta){
  if(!id||!isFinite(seconds)||seconds<0)return;
  try{
   const all=readPositions();
-  if(duration>0&&(seconds<15||seconds>duration-30))delete all[id];
-  else all[id]={t:Math.floor(seconds),d:Math.floor(duration||0),ts:Date.now()};
+  if(duration>0&&seconds>duration-30){delete all[id];markWatched(id)}
+  else if(duration>0&&seconds<15)delete all[id];
+  else all[id]={t:Math.floor(seconds),d:Math.floor(duration||0),ts:Date.now(),meta:meta||(all[id]&&all[id].meta)||null};
   const keys=Object.keys(all);
   if(keys.length>200)keys.sort((a,b)=>all[a].ts-all[b].ts).slice(0,keys.length-200).forEach(k=>delete all[k]);
   localStorage.setItem(POS_KEY,JSON.stringify(all));
@@ -1376,11 +1418,37 @@ function formatTime(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/
    const t=savedPosition(resumeKey[kind]);
    if(t&&isFinite(v.duration)&&t<v.duration-30){try{v.currentTime=t;const st=$(statusId);if(st)st.textContent="Reprise à "+formatTime(t)}catch(e){}}
   });
-  v.addEventListener("timeupdate",()=>{const now=Date.now();if(now-last>5000&&v.currentTime>0){last=now;savePosition(resumeKey[kind],v.currentTime,v.duration)}});
-  v.addEventListener("pause",()=>{if(v.currentTime>0)savePosition(resumeKey[kind],v.currentTime,v.duration)});
-  v.addEventListener("ended",()=>savePosition(resumeKey[kind],v.duration,v.duration));
+  v.addEventListener("timeupdate",()=>{const now=Date.now();if(now-last>5000&&v.currentTime>0){last=now;savePosition(resumeKey[kind],v.currentTime,v.duration,resumeMeta[kind])}});
+  v.addEventListener("pause",()=>{if(v.currentTime>0)savePosition(resumeKey[kind],v.currentTime,v.duration,resumeMeta[kind])});
+  v.addEventListener("ended",()=>savePosition(resumeKey[kind],v.duration,v.duration,resumeMeta[kind]));
  });
 })();
+function renderContinue(){
+ const entries=Object.entries(readPositions()).filter(([,e])=>e&&e.meta&&e.t>=15).sort((a,b)=>b[1].ts-a[1].ts);
+ [["movie","continueMovies",()=>movies,openMovieDetails],["series","continueSeries",()=>series,openSeries]].forEach(([kind,boxId,get,open])=>{
+  const box=$(boxId);if(!box)return;
+  const list=[],seen=new Set(),source=get();
+  for(const [,e] of entries){
+   if(e.meta.k!==kind||seen.has(e.meta.id))continue;seen.add(e.meta.id);
+   const item=source.find(x=>String(x.id)===e.meta.id);if(item)list.push({item,e});
+   if(list.length>=12)break;
+  }
+  box.textContent="";box.classList.toggle("hidden",!list.length);
+  if(!list.length)return;
+  const title=document.createElement("h3");title.textContent="Continuer à regarder";box.appendChild(title);
+  const row=document.createElement("div");row.className="continue-row";
+  list.forEach(({item,e})=>{
+   const card=document.createElement("button");card.type="button";card.className="continue-card";card.title=e.meta.name||item.name;
+   const art=document.createElement("div");art.className="continue-art";
+   const logo=item.logo||e.meta.logo;
+   if(logo){const img=document.createElement("img");img.alt="";img.loading="lazy";img.src=logo;img.onerror=()=>img.remove();art.appendChild(img)}
+   const bar=document.createElement("div");bar.className="continue-bar";const fill=document.createElement("span");fill.style.width=Math.min(100,e.d>0?Math.round(e.t/e.d*100):5)+"%";bar.appendChild(fill);art.appendChild(bar);
+   const name=document.createElement("div");name.className="continue-name";name.textContent=e.meta.name||item.name;
+   card.append(art,name);card.onclick=()=>open(item);row.appendChild(card);
+  });
+  box.appendChild(row);
+ });
+}
 async function launchNative(urls,title,live,next,prev,startMs,extra){
  try{
   // Sans bundler, Capacitor n'expose pas registerPlugin : on utilise Plugins ou nativePromise.
@@ -1411,6 +1479,8 @@ function webFormatHint(url){
 function play(item){
  if(!item||!item.url){message("Adresse du contenu indisponible.");return}
  window.shineNativeLiveError="";
+ if(currentLiveItem&&currentLiveItem!==item)lastLiveItem=currentLiveItem;
+ setTimeout(()=>showLiveBanner(item),0);
  if(!guardPlayback())return false;
  const urls=shineNative()?nativeLiveUrls(item):[];
  if(!urls.length){playWeb(item);return}
@@ -1627,22 +1697,34 @@ function playMovieMedia(item){
 }
 function playMedia(item,kind){
  if(!guardPlayback())return;
- resumeKey[kind]=posId(item);
+ resumeKey[kind]=posId(item);resumeMeta[kind]=metaFor(item,kind);
  const urls=item&&item.url&&shineNative()?nativeMediaUrls(item,kind):[];
  if(!urls.length){playMediaWeb(item,kind);return}
  message("Ouverture du lecteur natif…");
  const startAt=savedPosition(resumeKey[kind]);
- launchNative(urls,item.name,false,kind==="series"&&!!nextEpisodeRef(),kind==="series"&&!!prevEpisodeRef(),startAt*1000).then(result=>{
-  if(!result.error&&result.durationMs>0)savePosition(resumeKey[kind],result.positionMs/1000,result.durationMs/1000);
+ const extra={};
+ if(kind==="series"&&seriesPlayback){
+  const list=seriesPlayback.seasons[seriesPlayback.season]||[];
+  extra.episodes=list.map((ep,i)=>{
+   const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
+   return {name:(ep.title||("Épisode "+(ep.episode_num||i+1))),watched:isWatched(posId({url:streamProxyEndpoint(ep.id,"series",ext)}))};
+  });
+  extra.episodeIndex=seriesPlayback.index;
+  const nr=nextEpisodeRef();
+  if(nr){const nep=(seriesPlayback.seasons[nr.season]||[])[nr.index]||{};extra.nextTitle=nep.title||("Épisode "+(nep.episode_num||nr.index+1))}
+ }
+ launchNative(urls,item.name,false,kind==="series"&&!!nextEpisodeRef(),kind==="series"&&!!prevEpisodeRef(),startAt*1000,extra).then(result=>{
+  if(!result.error&&result.durationMs>0){savePosition(resumeKey[kind],result.positionMs/1000,result.durationMs/1000,resumeMeta[kind]);renderContinue()}
   if(result.error){message("Lecteur natif : "+result.error+" Essai du lecteur web…");playMediaWeb(item,kind)}
   else if(result.action==="next"&&kind==="series")setTimeout(()=>{if(!playNextEpisode())message("C'est le dernier épisode.")},0);
   else if(result.action==="prev"&&kind==="series")setTimeout(()=>{if(!playPrevEpisode())message("C'est le premier épisode.")},0);
+  else if(result.action==="episode"&&kind==="series"&&seriesPlayback&&Number.isInteger(result.episodeIndex))setTimeout(()=>playSeriesEpisode(seriesPlayback.item,seriesPlayback.seasons,seriesPlayback.season,result.episodeIndex),0);
   else if(result.action==="back"&&kind==="series"&&seriesPlayback&&seriesPlayback.item)setTimeout(()=>openSeries(seriesPlayback.item),0);
   else message("");
  });
 }
 function playMediaWeb(item,kind){
- resumeKey[kind]=posId(item);
+ resumeKey[kind]=posId(item);resumeMeta[kind]=metaFor(item,kind);
  if(kind==="movie"){playMovieMedia(item);return}
  const cfg=mediaPlayers[kind];
  if(!cfg||!item||!item.url){if(cfg)$(cfg.statusId).textContent="Adresse vidéo absente pour ce contenu.";return}
@@ -1670,7 +1752,7 @@ function playMediaWeb(item,kind){
  v.onstalled=()=>{$(cfg.statusId).textContent="Le flux tarde à répondre…";};
  v.onended=()=>{
   $(cfg.statusId).textContent="Lecture terminée.";
-  if(kind==="series"&&nextEpisodeRef()){$(cfg.statusId).textContent="Épisode suivant dans un instant…";setTimeout(()=>{if(!$("seriesPlayerBox").classList.contains("hidden"))playNextEpisode()},1500)}
+  if(kind==="series"&&nextEpisodeRef())showNextEpisodeCard();
  };
  v.onerror=()=>{const code=v.error?v.error.code:0;$(cfg.statusId).textContent="Échec vidéo (code "+(code||"inconnu")+"). Le flux est inaccessible ou son format n'est pas pris en charge."+(code>=3?webFormatHint(url):"")};
  const isHls=/\.m3u8(?:$|[?#])/i.test(url);
@@ -1834,6 +1916,7 @@ function renderMediaCategories(target,items,categoryNames,active,setActive){
  });
 }
 function renderAll(scope){
+ try{renderContinue()}catch(e){}
  // Les compteurs restent synchronisés, mais seules les listes de la page visible sont reconstruites.
  if($("liveCount"))$("liveCount").textContent=channels.length;
  if($("movieCount"))$("movieCount").textContent=movies.length;
@@ -1919,11 +2002,24 @@ function prevEpisodeRef(){
  return null;
 }
 function playPrevEpisode(){
+ hideNextEpisodeCard();
  const prev=prevEpisodeRef();
  if(!prev)return false;
  return playSeriesEpisode(seriesPlayback.item,seriesPlayback.seasons,prev.season,prev.index);
 }
+let nextCardTimer=null;
+function hideNextEpisodeCard(){if(nextCardTimer){clearInterval(nextCardTimer);nextCardTimer=null}const c=$("nextEpisodeCard");if(c)c.classList.add("hidden")}
+function showNextEpisodeCard(){
+ const card=$("nextEpisodeCard");if(!card)return;
+ const ref=nextEpisodeRef();if(!ref)return;
+ const ep=(seriesPlayback.seasons[ref.season]||[])[ref.index]||{};
+ $("nextEpisodeTitle").textContent=ep.title||("Épisode "+(ep.episode_num||ref.index+1));
+ let left=8;$("nextEpisodeCount").textContent=left;card.classList.remove("hidden");
+ if(nextCardTimer)clearInterval(nextCardTimer);
+ nextCardTimer=setInterval(()=>{left--;$("nextEpisodeCount").textContent=Math.max(0,left);if(left<=0){hideNextEpisodeCard();if(!$("seriesPlayerBox").classList.contains("hidden"))playNextEpisode()}},1000);
+}
 function playNextEpisode(){
+ hideNextEpisodeCard();
  const next=nextEpisodeRef();
  if(!next)return false;
  return playSeriesEpisode(seriesPlayback.item,seriesPlayback.seasons,next.season,next.index);
@@ -1994,8 +2090,10 @@ function renderSeriesEpisodes(season){
   const ext=String(ep.container_extension||"mp4").replace(/[^a-z0-9]/gi,"")||"mp4";
   const episodeName=ep.title||("Épisode "+(ep.episode_num||index+1));
   const b=document.createElement("button");b.type="button";b.className="series-episode-button";
-  const strong=document.createElement("strong");strong.textContent=episodeName;b.appendChild(strong);
-  const small=document.createElement("small");small.textContent="Saison "+season+" · Épisode "+(ep.episode_num||index+1);b.appendChild(small);
+  const epId=posId({url:streamProxyEndpoint(ep.id,"series",ext)}),seen=isWatched(epId),resumeAt=savedPosition(epId);
+  const strong=document.createElement("strong");strong.textContent=(seen?"✓ ":"")+episodeName;b.appendChild(strong);
+  if(seen)b.classList.add("watched");
+  const small=document.createElement("small");small.textContent="Saison "+season+" · Épisode "+(ep.episode_num||index+1)+(seen?" · vu":resumeAt?" · reprise à "+formatTime(resumeAt):"");b.appendChild(small);
   b.onclick=()=>{
    const item=activeSeriesItem,seasons=activeSeriesSeasons;
    closeSeriesDetails();
@@ -2246,6 +2344,37 @@ $("seriesFullscreen").onclick=async()=>{const box=$("seriesPlayerDialog");try{if
  v.addEventListener("timeupdate",update);v.addEventListener("loadedmetadata",update);
 })();
 
+$("nextEpisodeNow").onclick=e=>{e.stopPropagation();playNextEpisode()};
+$("nextEpisodeCancel").onclick=e=>{e.stopPropagation();hideNextEpisodeCard()};
+let lastLiveItem=null,bannerTimer=null;
+function liveNumber(item){const i=channels.indexOf(item);return i>=0?i+1:""}
+function showLiveBanner(item){
+ const b=$("liveBanner");if(!b||!item)return;
+ b.textContent="";
+ const num=document.createElement("span");num.className="live-banner-num";num.textContent=liveNumber(item);
+ const name=document.createElement("strong");name.textContent=item.name||"Chaîne";
+ const grp=document.createElement("small");grp.textContent=item.group||"";
+ b.append(num,name,grp);b.classList.remove("hidden");
+ if(bannerTimer)clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.add("hidden"),3000);
+}
+$("liveLastChannel").onclick=()=>{if(lastLiveItem&&lastLiveItem!==currentLiveItem)play(lastLiveItem);else message("Aucune chaîne précédente.")};
+const ASPECTS=[["Ajusté","contain"],["Rempli","cover"],["Étiré","fill"]];let aspectIndex=0;
+function applyAspect(){const [label,fit]=ASPECTS[aspectIndex];document.querySelectorAll("#player,#moviePlayer,#seriesPlayer").forEach(v=>v.style.objectFit=fit);const b=$("liveAspect");if(b)b.textContent="Format : "+label}
+$("liveAspect").onclick=()=>{aspectIndex=(aspectIndex+1)%ASPECTS.length;applyAspect();message("Format de l'image : "+ASPECTS[aspectIndex][0])};
+(function wireDoubleTap(){
+ ["moviePlayer","seriesPlayer"].forEach(id=>{
+  const v=$(id);if(!v)return;let last=0,lastX=0;
+  v.addEventListener("pointerup",e=>{
+   const now=Date.now();
+   if(now-last<320&&Math.abs(e.clientX-lastX)<60&&isFinite(v.duration)){
+    const r=v.getBoundingClientRect(),back=e.clientX<r.left+r.width/2;
+    v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+(back?-10:10)));
+    const st=$(id==="moviePlayer"?"moviePlayStatus":"seriesPlayStatus");if(st)st.textContent=back?"⏪ −10 s":"⏩ +10 s";
+    last=0;
+   }else{last=now;lastX=e.clientX}
+  });
+ });
+})();
 const liveChannelsButton=$("liveChannelsButton");
 if(liveChannelsButton)liveChannelsButton.onclick=()=>{
  try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}

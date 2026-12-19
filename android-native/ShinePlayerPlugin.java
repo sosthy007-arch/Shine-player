@@ -64,6 +64,23 @@ public class ShinePlayerPlugin extends Plugin {
                 intent.putExtra("chIndex", call.getInt("index", 0));
             } catch (JSONException ignored) { }
         }
+        intent.putExtra("nextTitle", call.getString("nextTitle", ""));
+        JSArray episodeArray = call.getArray("episodes");
+        if (episodeArray != null && episodeArray.length() > 0) {
+            try {
+                int n = episodeArray.length();
+                String[] epNames = new String[n];
+                boolean[] epWatched = new boolean[n];
+                for (int i = 0; i < n; i++) {
+                    org.json.JSONObject item = episodeArray.getJSONObject(i);
+                    epNames[i] = item.optString("name", "");
+                    epWatched[i] = item.optBoolean("watched", false);
+                }
+                intent.putExtra("epNames", epNames);
+                intent.putExtra("epWatched", epWatched);
+                intent.putExtra("epIndex", call.getInt("episodeIndex", 0));
+            } catch (JSONException ignored) { }
+        }
         startActivityForResult(call, intent, "playerResult");
     }
 
@@ -78,6 +95,7 @@ public class ShinePlayerPlugin extends Plugin {
             if (error != null) out.put("error", error);
             if (action != null) out.put("action", action);
             if (data.hasExtra("channelIndex")) out.put("channelIndex", data.getIntExtra("channelIndex", -1));
+            if (data.hasExtra("episodeIndex")) out.put("episodeIndex", data.getIntExtra("episodeIndex", -1));
             if (data.hasExtra("positionMs")) {
                 out.put("positionMs", (double) data.getLongExtra("positionMs", 0L));
                 out.put("durationMs", (double) data.getLongExtra("durationMs", 0L));
