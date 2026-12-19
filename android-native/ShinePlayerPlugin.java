@@ -42,6 +42,28 @@ public class ShinePlayerPlugin extends Plugin {
         intent.putExtra("nextButton", Boolean.TRUE.equals(call.getBoolean("next", false)));
         intent.putExtra("prevButton", Boolean.TRUE.equals(call.getBoolean("prev", false)));
         intent.putExtra("startMs", (long) call.getInt("startMs", 0));
+        JSArray channelArray = call.getArray("channels");
+        if (channelArray != null && channelArray.length() > 0) {
+            try {
+                int n = channelArray.length();
+                String[] names = new String[n];
+                String[] joinedUrls = new String[n];
+                for (int i = 0; i < n; i++) {
+                    org.json.JSONObject item = channelArray.getJSONObject(i);
+                    names[i] = item.optString("name", "");
+                    org.json.JSONArray list = item.optJSONArray("urls");
+                    StringBuilder sb = new StringBuilder();
+                    if (list != null) for (int j = 0; j < list.length(); j++) {
+                        if (j > 0) sb.append('\n');
+                        sb.append(list.getString(j));
+                    }
+                    joinedUrls[i] = sb.toString();
+                }
+                intent.putExtra("chNames", names);
+                intent.putExtra("chUrls", joinedUrls);
+                intent.putExtra("chIndex", call.getInt("index", 0));
+            } catch (JSONException ignored) { }
+        }
         startActivityForResult(call, intent, "playerResult");
     }
 
@@ -55,6 +77,7 @@ public class ShinePlayerPlugin extends Plugin {
             String action = data.getStringExtra("action");
             if (error != null) out.put("error", error);
             if (action != null) out.put("action", action);
+            if (data.hasExtra("channelIndex")) out.put("channelIndex", data.getIntExtra("channelIndex", -1));
             if (data.hasExtra("positionMs")) {
                 out.put("positionMs", (double) data.getLongExtra("positionMs", 0L));
                 out.put("durationMs", (double) data.getLongExtra("durationMs", 0L));

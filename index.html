@@ -764,6 +764,7 @@ main{max-width:1500px;padding:18px}
 .shine-cinema-movie .shine-volume-control,.shine-cinema-series .shine-volume-control{display:flex!important;visibility:visible!important;opacity:1!important}
 .shine-cinema-movie .shine-volume-control span,.shine-cinema-series .shine-volume-control span{font-size:18px;color:#fff}
 @media(max-width:700px){.shine-cinema-movie .shine-volume-control input,.shine-cinema-series .shine-volume-control input{width:84px}.shine-cinema-movie .shine-bottom-row{flex-wrap:wrap;justify-content:center;gap:8px}}
+#liveChannelsButton{width:auto!important;min-width:0!important;padding:0 14px!important;border-radius:26px!important;font-size:14px!important;white-space:nowrap}
 </style>
 
 </head>
@@ -830,7 +831,7 @@ main{max-width:1500px;padding:18px}
  <div class="live-three-columns">
   <aside class="live-category-column"><div class="live-list-title">CATÉGORIES</div><div id="liveCategories" class="live-category-list"></div></aside>
   <section class="live-channel-column"><div class="live-list-title">CHAÎNES <span id="catalogStatus" class="muted"></span></div><input id="liveSearch" placeholder="Rechercher..."><div id="liveList" class="grid live-channel-list"></div><div class="media-count-footer">TOTAL : <strong id="liveColumnCount">0 chaîne</strong></div></section>
-  <section class="live-player-column"><div id="livePlayerStage" class="shine-simple-player shine-live-player" tabindex="0"><div class="shine-player-top"><strong id="liveOverlayTitle">Choisissez une chaîne</strong><span id="liveOverlayStatus">TV EN DIRECT</span></div><div class="shine-video-frame"><video id="player" tabindex="0" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">▶ / Ⅱ</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><button id="liveFullscreen" type="button" aria-label="Plein écran">⛶</button><label class="shine-volume-control">Volume <input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></label></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME EN COURS</strong><p class="muted">Le guide détaillé dépend des informations EPG envoyées par votre fournisseur IPTV.</p></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></section>
+  <section class="live-player-column"><div id="livePlayerStage" class="shine-simple-player shine-live-player" tabindex="0"><div class="shine-player-top"><strong id="liveOverlayTitle">Choisissez une chaîne</strong><span id="liveOverlayStatus">TV EN DIRECT</span></div><div class="shine-video-frame"><video id="player" tabindex="0" playsinline webkit-playsinline></video></div><div class="shine-player-toolbar live-player-controls" aria-label="Commandes du lecteur TV"><button id="livePrevious" type="button" aria-label="Chaîne précédente">⏮</button><button id="liveTogglePlay" type="button" aria-label="Lecture ou pause">▶ / Ⅱ</button><button id="liveNext" type="button" aria-label="Chaîne suivante">⏭</button><button id="liveMute" type="button" aria-label="Activer ou couper le son">🔊</button><button id="liveFullscreen" type="button" aria-label="Plein écran">⛶</button><button id="liveChannelsButton" type="button" aria-label="Liste des chaînes">☰ Chaînes</button><label class="shine-volume-control">Volume <input id="liveVolume" aria-label="Volume TV" type="range" min="0" max="1" step="0.05" value="0.8"><span id="liveVolumeLabel" aria-live="polite">80%</span></label></div></div><h3 id="playingTitle">Choisissez une chaîne</h3><p id="playStatus" class="muted">Lecteur prêt.</p><div class="live-program-box"><strong>PROGRAMME EN COURS</strong><p class="muted">Le guide détaillé dépend des informations EPG envoyées par votre fournisseur IPTV.</p></div><div class="live-channel-rail"><div class="live-rail-heading"><strong>CHAÎNES</strong><span>Choisir une chaîne</span></div><div id="liveQuickChannels" class="live-quick-channels"></div></div></section>
  </div>
 </section>
 
@@ -1169,9 +1170,9 @@ function apiUrl(action,extra={}){
  Object.entries(extra).forEach(([k,v])=>u.searchParams.set(k,String(v)));
  return u.toString();
 }
-async function xtreamRequest(action,extra={}){
+async function xtreamRequest(action,extra={},timeoutMs=45000){
  const controller=typeof AbortController!=="undefined"?new AbortController():null;
- const timeout=controller?setTimeout(()=>controller.abort(),45000):null;
+ const timeout=controller?setTimeout(()=>controller.abort(),timeoutMs):null;
  try{
   const options={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({server,username:credentials.username,password:credentials.password,action,deviceId:id,...extra})};
   if(controller)options.signal=controller.signal;
@@ -1184,7 +1185,7 @@ async function xtreamRequest(action,extra={}){
   if(data&&data.user_info&&Number(data.user_info.auth)===0)throw Error("Identifiants refusés");
   return data;
  }catch(error){
-  if(error&&error.name==="AbortError")throw Error("Délai dépassé après 45 secondes. Le fournisseur IPTV ne répond pas.");
+  if(error&&error.name==="AbortError")throw Error("Délai dépassé après "+Math.round(timeoutMs/1000)+" secondes. Le fournisseur IPTV ne répond pas.");
   throw error;
  }finally{if(timeout)clearTimeout(timeout)}
 }
@@ -1264,7 +1265,35 @@ $("connectXtream").onclick=async()=>{
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");allMovieCategories=vodCats.map(x=>x.category_name||"Autres");allSeriesCategories=seriesCats.map(x=>x.category_name||"Autres");
   save("live_categories",allLiveCategories);save("movie_categories",allMovieCategories);save("series_categories",allSeriesCategories);
   const uniqueAppend=(current,incoming,keyFn)=>{const seen=new Set(current.map(keyFn));for(const item of incoming){const k=keyFn(item);if(!seen.has(k)){seen.add(k);current.push(item);}}};
+  // Ajout rapide : l'ensemble des clés est conservé entre deux lots, au lieu d'être reconstruit à chaque catégorie.
+  const seenByList=new WeakMap();
+  const appendFast=(current,incoming,keyFn)=>{let seen=seenByList.get(current);if(!seen){seen=new Set(current.map(keyFn));seenByList.set(current,seen)}for(const item of incoming){const k=keyFn(item);if(!seen.has(k)){seen.add(k);current.push(item)}}};
+  // Écriture sur l'appareil et affichage au plus toutes les 1,5 s : avant, la liste entière était réécrite après chaque catégorie.
+  const listFor={Live:["channels",()=>channels,"live"],Movie:["movies",()=>movies,"movies"],Series:["series",()=>series,"series"]},flushTimers={};
+  const flush=(key,now)=>{
+   const run=()=>{flushTimers[key]=null;const [name,get,view]=listFor[key];save(name,get());renderAll(view)};
+   if(now){if(flushTimers[key]){clearTimeout(flushTimers[key]);flushTimers[key]=null}run();return}
+   if(!flushTimers[key])flushTimers[key]=setTimeout(run,1500);
+  };
   const fetchCatalog=async(action,cats,key,onPart)=>{
+   const label=key==="Live"?" chaînes":key==="Movie"?" films":" séries";
+   // 1) Un seul appel pour tout le catalogue (compressé par le serveur) : bien plus rapide que des centaines d'appels par catégorie.
+   try{
+    progress(key,"Téléchargement…","0"+label);
+    const all=await xtreamRequest(action,{},75000);
+    if(Array.isArray(all)&&all.length){
+     const catName=new Map(cats.map(c=>[String(c.category_id),c.category_name||"Autres"]));
+     const size=5000;
+     for(let i=0;i<all.length;i+=size){
+      onPart(all.slice(i,i+size).map(x=>({...x,category_name:x.category_name||catName.get(String(x.category_id))||"Autres"})));
+      const current=key==="Live"?channels.length:key==="Movie"?movies.length:series.length;
+      progress(key,"Préparation…",current+label);
+      await new Promise(resolve=>setTimeout(resolve,0));
+     }
+     return [];
+    }
+   }catch(e){console.warn("SHINE catalogue : appel unique impossible ("+action+"), chargement par catégorie.",e&&e.message)}
+   // 2) Repli : une requête par catégorie.
    let done=0,nextIndex=0;const failures=[];
    const total=cats.length;const concurrency=Math.min(8,total);
    progress(key,"Chargement parallèle…","0 contenu");
@@ -1295,16 +1324,26 @@ $("connectXtream").onclick=async()=>{
    await Promise.all(Array.from({length:concurrency},()=>worker()));
    return failures;
   };
-  const finish=(key,failures,count,label)=>{window.shineCatalogLoading[key]=false;setTile(key,false);const id={Live:"liveLoading",Movie:"moviesLoading",Series:"seriesLoading"}[key],el=$(id);if(el){el.classList.add("hidden");el.style.display="none";}progress(key,failures.length?"Terminé avec erreurs":"Terminé",count+" "+label);renderAll();};
-  const liveFailures=await fetchCatalog("get_live_streams",liveCats,"Live",part=>{const mapped=part.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:ln.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||"",sourceId:String(x.stream_id??"")}));uniqueAppend(channels,mapped,x=>x.sourceId||x.url);save("channels",channels);renderAll("live");});
+  const finish=(key,failures,count,label)=>{flush(key,true);window.shineCatalogLoading[key]=false;setTile(key,false);const id={Live:"liveLoading",Movie:"moviesLoading",Series:"seriesLoading"}[key],el=$(id);if(el){el.classList.add("hidden");el.style.display="none";}progress(key,failures.length?"Terminé avec erreurs":"Terminé",count+" "+label);renderAll();};
+  const liveTask=(async()=>{
+  const liveFailures=await fetchCatalog("get_live_streams",liveCats,"Live",part=>{const mapped=part.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:ln.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||"",sourceId:String(x.stream_id??"")}));appendFast(channels,mapped,x=>x.sourceId||x.url);flush("Live");});
   save("xtream",{server,credentials});if(sameAccount&&liveFailures.length){uniqueAppend(channels,previous.channels,x=>x.sourceId||x.url);save("channels",channels);}
   window.shineLiveFailures=liveFailures;finish("Live",liveFailures,channels.length,"chaînes");
-  const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});uniqueAppend(movies,mapped,x=>String(x.id));save("movies",movies);renderAll("movies");});
+  return liveFailures;
+  })();
+  const movieTask=(async()=>{
+  const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});appendFast(movies,mapped,x=>String(x.id));flush("Movie");});
   if(sameAccount&&movieFailures.length){uniqueAppend(movies,previous.movies,x=>String(x.id));save("movies",movies);}
   window.shineMovieFailures=movieFailures;finish("Movie",movieFailures,movies.length,"films");
-  const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));uniqueAppend(series,mapped,x=>String(x.id));save("series",series);renderAll("series");});
+  return movieFailures;
+  })();
+  const seriesTask=(async()=>{
+  const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));appendFast(series,mapped,x=>String(x.id));flush("Series");});
   if(sameAccount&&seriesFailures.length){uniqueAppend(series,previous.series,x=>String(x.id));save("series",series);}
   window.shineSeriesFailures=seriesFailures;finish("Series",seriesFailures,series.length,"séries");
+  return seriesFailures;
+  })();
+  const [liveFailures,movieFailures,seriesFailures]=await Promise.all([liveTask,movieTask,seriesTask]);
   if(!liveFailures.length&&!movieFailures.length&&!seriesFailures.length&&channels.length&&movies.length&&series.length)save("catalog_owner",catalogOwnerKey());
   $("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur.";if(forceRefresh)message($("xtreamStatus").textContent)}
@@ -1342,10 +1381,10 @@ function formatTime(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/
   v.addEventListener("ended",()=>savePosition(resumeKey[kind],v.duration,v.duration));
  });
 })();
-async function launchNative(urls,title,live,next,prev,startMs){
+async function launchNative(urls,title,live,next,prev,startMs,extra){
  try{
   // Sans bundler, Capacitor n'expose pas registerPlugin : on utilise Plugins ou nativePromise.
-  const cap=window.Capacitor,options={urls,title:title||"",live:!!live,next:!!next,prev:!!prev,startMs:Math.max(0,Math.floor(startMs||0))};
+  const cap=window.Capacitor,options={urls,title:title||"",live:!!live,next:!!next,prev:!!prev,startMs:Math.max(0,Math.floor(startMs||0)),...(extra||{})};
   let result;
   if(typeof cap.registerPlugin==="function")result=await cap.registerPlugin("ShinePlayer").play(options);
   else if(cap.Plugins&&cap.Plugins.ShinePlayer&&typeof cap.Plugins.ShinePlayer.play==="function")result=await cap.Plugins.ShinePlayer.play(options);
@@ -1380,7 +1419,20 @@ function play(item){
  $("liveOverlayTitle").textContent=item.name||"Lecture";
  renderLiveQuickChannels();
  $("playStatus").textContent="Ouverture du lecteur natif…";
- launchNative(urls,item.name,true).then(result=>{
+ // Liste des chaînes affichée dans le lecteur : on transmet les chaînes de la catégorie en cours (400 au maximum autour de celle-ci).
+ let queue=liveChannelQueue();
+ let at=queue.findIndex(x=>x===item||(x.sourceId&&x.sourceId===item.sourceId));
+ if(at<0){queue=[item,...queue];at=0}
+ if(queue.length>400){const from=Math.max(0,Math.min(at-200,queue.length-400));queue=queue.slice(from,from+400);at=queue.findIndex(x=>x===item||(x.sourceId&&x.sourceId===item.sourceId))}
+ const payload=[],payloadItems=[];
+ queue.forEach(x=>{const u=nativeLiveUrls(x);if(u.length){payload.push({name:x.name||"Chaîne",urls:u});payloadItems.push(x)}});
+ const startIndex=Math.max(0,payloadItems.indexOf(item));
+ launchNative(urls,item.name,true,false,false,0,{channels:payload,index:startIndex}).then(result=>{
+  // Chaîne affichée à la fermeture du lecteur : l'écran web suit ce qui a été regardé.
+  if(!result.error&&Number.isInteger(result.channelIndex)&&payloadItems[result.channelIndex]){
+   const shown=payloadItems[result.channelIndex];
+   if(shown!==item){currentLiveItem=shown;$("playingTitle").textContent=shown.name||"Lecture";$("liveOverlayTitle").textContent=shown.name||"Lecture";renderLiveQuickChannels();item=shown}
+  }
   if(currentLiveItem!==item)return;
   if(result.error){
    playWeb(item);
@@ -2194,6 +2246,13 @@ $("seriesFullscreen").onclick=async()=>{const box=$("seriesPlayerDialog");try{if
  v.addEventListener("timeupdate",update);v.addEventListener("loadedmetadata",update);
 })();
 
+const liveChannelsButton=$("liveChannelsButton");
+if(liveChannelsButton)liveChannelsButton.onclick=()=>{
+ try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+ const column=document.querySelector(".live-channel-column");
+ if(column)column.scrollIntoView({behavior:"smooth",block:"start"});
+ const search=$("liveSearch");if(search)setTimeout(()=>{try{search.focus({preventScroll:true})}catch(e){}},350);
+};
 const liveFullscreenButton=$("liveFullscreen");
 if(liveFullscreenButton)liveFullscreenButton.onclick=()=>$("fullscreenPlayer").click();
 /* Boutons du lecteur Séries : Épisodes, Audio et sous-titres, Épisode suivant */
