@@ -1279,7 +1279,11 @@ $("connectXtream").onclick=async()=>{
   }
   // Certains fournisseurs répondent autrement qu'avec un tableau (objet indexé, faux, vide) ou refusent une requête quand
   // plusieurs arrivent en même temps. On accepte ces formes, on réessaie une fois, et seules les chaînes TV sont indispensables.
-  const asList=data=>Array.isArray(data)?data:(data&&typeof data==="object"?Object.values(data).filter(x=>x&&typeof x==="object"):null);
+  const asList=data=>{
+   if(Array.isArray(data))return data;
+   if(data&&typeof data==="object"){const values=Object.values(data);if(!values.length)return [];if(values.every(x=>x&&typeof x==="object"&&x.category_id!==undefined))return values}
+   return null;
+  };
   const safeCategories=async(action,required)=>{
    let last=null;
    for(let attempt=0;attempt<2;attempt++){
@@ -1291,7 +1295,9 @@ $("connectXtream").onclick=async()=>{
    console.warn("SHINE: "+action+" ignoré",last&&last.message);
    return [];
   };
-  const [liveCats,vodCats,seriesCats]=await Promise.all([safeCategories("get_live_categories",true),safeCategories("get_vod_categories",false),safeCategories("get_series_categories",false)]);
+  const liveCats=await safeCategories("get_live_categories",true);
+  const vodCats=await safeCategories("get_vod_categories",false);
+  const seriesCats=await safeCategories("get_series_categories",false);
   // Repartir d'un catalogue vide : les contenus d'un autre compte ne doivent pas rester.
   const accountKey=catalogOwnerKey(),sameAccount=read("catalog_account",cachedOwner)===accountKey;
   const previous={channels,movies,series};
@@ -1316,6 +1322,7 @@ $("connectXtream").onclick=async()=>{
    if(now){if(flushTimers[key]){clearTimeout(flushTimers[key]);flushTimers[key]=null}run();return}
    if(!flushTimers[key])flushTimers[key]=setTimeout(run,1500);
   };
+  const bulkNote={};
   const fetchCatalog=async(action,cats,key,onPart)=>{
    const label=key==="Live"?" chaînes":key==="Movie"?" films":" séries";
    // 1) Un seul appel pour tout le catalogue (compressé par le serveur) : bien plus rapide que des centaines d'appels par catégorie.
@@ -1333,10 +1340,11 @@ $("connectXtream").onclick=async()=>{
      }
      return [];
     }
-   }catch(e){console.warn("SHINE catalogue : appel unique impossible ("+action+"), chargement par catégorie.",e&&e.message)}
+    bulkNote[key]=Array.isArray(all)?"réponse vide à l'appel unique":"réponse inattendue à l'appel unique";
+   }catch(e){bulkNote[key]=e&&e.message||"appel unique impossible";console.warn("SHINE catalogue : appel unique impossible ("+action+"), chargement par catégorie.",e&&e.message)}
    // 2) Repli : une requête par catégorie.
    let done=0,nextIndex=0;const failures=[];
-   const total=cats.length;const concurrency=Math.min(8,total);
+   const total=cats.length;const concurrency=Math.min(4,total);
    progress(key,"Chargement parallèle…","0 contenu");
    const worker=async()=>{
     while(true){
@@ -1366,27 +1374,37 @@ $("connectXtream").onclick=async()=>{
    return failures;
   };
   const finish=(key,failures,count,label)=>{flush(key,true);window.shineCatalogLoading[key]=false;setTile(key,false);const id={Live:"liveLoading",Movie:"moviesLoading",Series:"seriesLoading"}[key],el=$(id);if(el){el.classList.add("hidden");el.style.display="none";}progress(key,failures.length?"Terminé avec erreurs":"Terminé",count+" "+label);renderAll();};
-  const liveTask=(async()=>{
+  const liveTask=async()=>{
   const liveFailures=await fetchCatalog("get_live_streams",liveCats,"Live",part=>{const mapped=part.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:ln.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||"",sourceId:String(x.stream_id??"")}));appendFast(channels,mapped,x=>x.sourceId||x.url);flush("Live");});
   save("xtream",{server,credentials});if(sameAccount&&liveFailures.length){uniqueAppend(channels,previous.channels,x=>x.sourceId||x.url);save("channels",channels);}
   window.shineLiveFailures=liveFailures;finish("Live",liveFailures,channels.length,"chaînes");
   return liveFailures;
-  })();
-  const movieTask=(async()=>{
+  };
+  const movieTask=async()=>{
   const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});appendFast(movies,mapped,x=>String(x.id));flush("Movie");});
   if(sameAccount&&movieFailures.length){uniqueAppend(movies,previous.movies,x=>String(x.id));save("movies",movies);}
   window.shineMovieFailures=movieFailures;finish("Movie",movieFailures,movies.length,"films");
   return movieFailures;
-  })();
-  const seriesTask=(async()=>{
+  };
+  const seriesTask=async()=>{
   const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));appendFast(series,mapped,x=>String(x.id));flush("Series");});
   if(sameAccount&&seriesFailures.length){uniqueAppend(series,previous.series,x=>String(x.id));save("series",series);}
   window.shineSeriesFailures=seriesFailures;finish("Series",seriesFailures,series.length,"séries");
   return seriesFailures;
-  })();
-  const [liveFailures,movieFailures,seriesFailures]=await Promise.all([liveTask,movieTask,seriesTask]);
+  };
+  // Les trois catalogues se chargent l'un après l'autre : certains fournisseurs limitent le nombre de demandes simultanées.
+  const runTask=async(task,key)=>{try{return await task()}catch(error){finish(key,[error.message||"échec"],0,"contenus");return [error.message||"échec"]}};
+  const liveFailures=await runTask(liveTask,"Live");
+  const movieFailures=await runTask(movieTask,"Movie");
+  const seriesFailures=await runTask(seriesTask,"Series");
   if(!liveFailures.length&&!movieFailures.length&&!seriesFailures.length&&channels.length&&movies.length&&series.length)save("catalog_owner",catalogOwnerKey());
-  $("xtreamStatus").textContent="Chargement terminé : TV, films et séries.";
+  const why=(key,failures)=>failures&&failures.length?failures[0]:(bulkNote[key]||"aucune réponse utile");
+  const empties=[];
+  if(!channels.length)empties.push("aucune chaîne ("+why("Live",liveFailures)+")");
+  if(!movies.length)empties.push("aucun film ("+why("Movie",movieFailures)+")");
+  if(!series.length)empties.push("aucune série ("+why("Series",seriesFailures)+")");
+  $("xtreamStatus").textContent=empties.length?"Le fournisseur n'a renvoyé : "+empties.join(" ; ")+". Réessayez avec l'actualisation (↻) ou vérifiez votre abonnement.":"Chargement terminé : TV, films et séries.";
+  if(empties.length)message($("xtreamStatus").textContent);
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur.";if(forceRefresh)message($("xtreamStatus").textContent)}
  finally{$("connectXtream").disabled=false}
 };
