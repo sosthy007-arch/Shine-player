@@ -134,15 +134,26 @@ public class PlayerActivity extends AppCompatActivity {
                 topBar.addView(list);
             }
         }
+        // Films et séries : précédent, suivant et volume descendent dans la barre du bas, à côté de la progression.
+        // La barre du lecteur est cherchée par son nom ; si elle est introuvable, on garde la barre du haut.
+        LinearLayout bottomControls = null;
+        if (!live) {
+            int basicId = getResources().getIdentifier("exo_basic_controls", "id", getPackageName());
+            View found = basicId != 0 ? playerView.findViewById(basicId) : null;
+            if (found instanceof LinearLayout) bottomControls = (LinearLayout) found;
+        }
+        int slot = 0;
         if (!live && getIntent().getBooleanExtra("prevButton", false)) {
             Button prevEpisode = makeButton("⏮");
             prevEpisode.setOnClickListener(v -> close(null, "prev"));
-            topBar.addView(prevEpisode);
+            if (bottomControls != null) bottomControls.addView(prevEpisode, slot++);
+            else topBar.addView(prevEpisode);
         }
         if (!live && getIntent().getBooleanExtra("nextButton", false)) {
             Button nextEpisode = makeButton("⏭");
             nextEpisode.setOnClickListener(v -> close(null, "next"));
-            topBar.addView(nextEpisode);
+            if (bottomControls != null) bottomControls.addView(nextEpisode, slot++);
+            else topBar.addView(nextEpisode);
         }
         // Volume : bouton muet + curseur, pour les trois lecteurs.
         final Button mute = makeButton("🔊");
@@ -167,16 +178,25 @@ public class PlayerActivity extends AppCompatActivity {
         volumeRow.setOrientation(LinearLayout.HORIZONTAL);
         volumeRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         volumeRow.setPadding(pad, 0, pad, pad);
-        volumeRow.addView(mute);
-        volumeRow.addView(volume);
+        if (bottomControls != null) {
+            // Volume dans la barre du bas, de l'autre côté de la progression.
+            volume.setLayoutParams(new LinearLayout.LayoutParams(dp(90), ViewGroup.LayoutParams.WRAP_CONTENT));
+            bottomControls.addView(mute, slot++);
+            bottomControls.addView(volume, slot++);
+        } else {
+            volumeRow.addView(mute);
+            volumeRow.addView(volume);
+        }
         outerBar = new LinearLayout(this);
         outerBar.setOrientation(LinearLayout.VERTICAL);
         outerBar.setBackgroundColor(0x99000000);
         topBar.setBackgroundColor(Color.TRANSPARENT);
         outerBar.addView(topBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        outerBar.addView(volumeRow, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (bottomControls == null) {
+            outerBar.addView(volumeRow, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         root.addView(outerBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
