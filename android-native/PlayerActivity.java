@@ -73,6 +73,9 @@ public class PlayerActivity extends AppCompatActivity {
     private TextView bannerView;
     private LinearLayout topBar;
     private LinearLayout outerBar;
+    private LinearLayout fallbackBar;
+    private LinearLayout barHost;
+    private int barSlot = 0;
     private String[] urls;
     private int urlIndex = 0;
     private int retries = 0;
@@ -186,70 +189,86 @@ public class PlayerActivity extends AppCompatActivity {
         titleViewRef = titleView;
         topBar.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // Format de l'image : ajusté, étiré, rempli (tous les lecteurs).
-        final Button aspect = makeButton("⛶ Ajusté");
-        aspect.setOnClickListener(v -> cycleAspect(aspect));
-        topBar.addView(aspect);
+        // Toutes les commandes de lecture sont dans la barre du bas, discrète et transparente.
+        // Seul « Retour » reste en haut. La barre du lecteur est cherchée par son nom ; sinon on utilise la nôtre.
+        LinearLayout bottomControls = null;
+        int basicId = getResources().getIdentifier("exo_basic_controls", "id", getPackageName());
+        View found = basicId != 0 ? playerView.findViewById(basicId) : null;
+        if (found instanceof LinearLayout) bottomControls = (LinearLayout) found;
+        // Les grosses commandes rondes du centre sont remplacées par la barre du bas.
+        int centerId = getResources().getIdentifier("exo_center_controls", "id", getPackageName());
+        View center = centerId != 0 ? playerView.findViewById(centerId) : null;
+        if (center != null) center.setVisibility(View.GONE);
+        if (bottomControls == null) {
+            fallbackBar = new LinearLayout(this);
+            fallbackBar.setOrientation(LinearLayout.HORIZONTAL);
+            fallbackBar.setGravity(Gravity.CENTER);
+            fallbackBar.setBackgroundColor(0x66000000);
+            fallbackBar.setPadding(pad, pad / 2, pad, pad / 2);
+        }
+        barHost = bottomControls != null ? bottomControls : fallbackBar;
+        barSlot = 0;
 
+        playPauseButton = makeButton("⏸");
+        playPauseButton.setOnClickListener(v -> togglePlayPause());
+        addToBar(playPauseButton);
+        if (!live) {
+            Button back10 = makeButton("⏪");
+            back10.setOnClickListener(v -> seekBy(-10000L));
+            addToBar(back10);
+            Button forward10 = makeButton("⏩");
+            forward10.setOnClickListener(v -> seekBy(10000L));
+            addToBar(forward10);
+        }
         if (live) {
             Button prev = makeButton("⏮");
             prev.setOnClickListener(v -> { if (chNames != null) switchChannel(-1); else close(null, "prev"); });
             Button next = makeButton("⏭");
             next.setOnClickListener(v -> { if (chNames != null) switchChannel(1); else close(null, "next"); });
-            playPauseButton = makeButton("⏸");
-            playPauseButton.setOnClickListener(v -> togglePlayPause());
-            topBar.addView(prev);
-            topBar.addView(playPauseButton);
-            topBar.addView(next);
+            addToBar(prev);
+            addToBar(next);
             if (chNames != null) {
                 Button last = makeButton("↺");
                 last.setOnClickListener(v -> {
                     if (lastIndex >= 0) switchTo(lastIndex);
                     else showBanner("Aucune chaîne précédente");
                 });
-                topBar.addView(last);
-                Button list = makeButton("☰ Chaînes");
+                addToBar(last);
+                Button list = makeButton("☰");
                 list.setOnClickListener(v -> togglePanel(channelsPanel));
-                topBar.addView(list);
+                addToBar(list);
+            }
+        } else {
+            if (getIntent().getBooleanExtra("prevButton", false)) {
+                Button prevEpisode = makeButton("⏮");
+                prevEpisode.setOnClickListener(v -> close(null, "prev"));
+                addToBar(prevEpisode);
+            }
+            if (getIntent().getBooleanExtra("nextButton", false)) {
+                Button nextEpisode = makeButton("⏭");
+                nextEpisode.setOnClickListener(v -> close(null, "next"));
+                addToBar(nextEpisode);
+            }
+            if (epNames != null) {
+                Button episodes = makeButton("☰");
+                episodes.setOnClickListener(v -> togglePanel(episodesPanel));
+                addToBar(episodes);
             }
         }
 
-        // Films et séries : précédent, suivant et volume dans la barre du bas, à côté de la progression.
-        // La barre du lecteur est cherchée par son nom ; si elle est introuvable, on garde la barre du haut.
-        LinearLayout bottomControls = null;
-        if (!live) {
-            int basicId = getResources().getIdentifier("exo_basic_controls", "id", getPackageName());
-            View found = basicId != 0 ? playerView.findViewById(basicId) : null;
-            if (found instanceof LinearLayout) bottomControls = (LinearLayout) found;
-        }
-        int slot = 0;
-        if (!live && getIntent().getBooleanExtra("prevButton", false)) {
-            Button prevEpisode = makeButton("⏮");
-            prevEpisode.setOnClickListener(v -> close(null, "prev"));
-            if (bottomControls != null) bottomControls.addView(prevEpisode, slot++);
-            else topBar.addView(prevEpisode);
-        }
-        if (!live && getIntent().getBooleanExtra("nextButton", false)) {
-            Button nextEpisode = makeButton("⏭");
-            nextEpisode.setOnClickListener(v -> close(null, "next"));
-            if (bottomControls != null) bottomControls.addView(nextEpisode, slot++);
-            else topBar.addView(nextEpisode);
-        }
-        if (epNames != null) {
-            Button episodes = makeButton("☰ Épisodes");
-            episodes.setOnClickListener(v -> togglePanel(episodesPanel));
-            if (bottomControls != null) bottomControls.addView(episodes, slot++);
-            else topBar.addView(episodes);
-        }
+        // Format de l'image : ajusté, étiré, rempli (tous les lecteurs).
+        final Button aspect = makeButton("▭");
+        aspect.setOnClickListener(v -> cycleAspect(aspect));
+        addToBar(aspect);
 
-        // Volume : bouton muet + curseur, pour les trois lecteurs.
+        // Volume : bouton muet, et curseur seulement sur un grand écran (le téléphone en portrait manque de place).
         final Button mute = makeButton("🔊");
         final SeekBar volume = new SeekBar(this);
         volumeBar = volume;
         volume.setMax(100);
         volume.setProgress(100);
         volume.setFocusable(true);
-        volume.setLayoutParams(new LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT));
+        volume.setLayoutParams(new LinearLayout.LayoutParams(dp(80), ViewGroup.LayoutParams.WRAP_CONTENT));
         volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
@@ -263,36 +282,28 @@ public class PlayerActivity extends AppCompatActivity {
             if (volume.getProgress() == 0) volume.setProgress(100);
             else volume.setProgress(0);
         });
-        LinearLayout volumeRow = new LinearLayout(this);
-        volumeRow.setOrientation(LinearLayout.HORIZONTAL);
-        volumeRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        volumeRow.setPadding(pad, 0, pad, pad);
-        if (bottomControls != null) {
-            // Volume dans la barre du bas, de l'autre côté de la progression.
-            volume.setLayoutParams(new LinearLayout.LayoutParams(dp(90), ViewGroup.LayoutParams.WRAP_CONTENT));
-            bottomControls.addView(mute, slot++);
-            bottomControls.addView(volume, slot++);
-        } else {
-            volumeRow.addView(mute);
-            volumeRow.addView(volume);
-        }
+        addToBar(mute);
+        if (getResources().getConfiguration().screenWidthDp >= 600) addToBar(volume);
+
         outerBar = new LinearLayout(this);
         outerBar.setOrientation(LinearLayout.VERTICAL);
-        outerBar.setBackgroundColor(0x99000000);
         topBar.setBackgroundColor(Color.TRANSPARENT);
+        outerBar.setBackgroundColor(0x66000000);
         outerBar.addView(topBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (bottomControls == null) {
-            outerBar.addView(volumeRow, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
         root.addView(outerBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        if (fallbackBar != null) {
+            root.addView(fallbackBar, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        }
 
         playerView.setControllerVisibilityListener(new PlayerView.ControllerVisibilityListener() {
             @Override
             public void onVisibilityChanged(int visibility) {
-                outerBar.setVisibility(visibility == View.VISIBLE ? View.VISIBLE : View.GONE);
+                int v = visibility == View.VISIBLE ? View.VISIBLE : View.GONE;
+                outerBar.setVisibility(v);
+                if (fallbackBar != null) fallbackBar.setVisibility(v);
             }
         });
 
@@ -300,7 +311,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (live && chNames != null) {
             channelsPanel = buildPanel(chNames, null, true, () -> chIndex, index -> {
                 switchTo(index);
-                channelsPanel.view.setVisibility(View.GONE);
+                slideOut(channelsPanel);
             }, true);
             addPanel(root, channelsPanel);
         }
@@ -377,7 +388,7 @@ public class PlayerActivity extends AppCompatActivity {
                              final Current current, final Pick onPick, boolean withSearch) {
         final Panel panel = new Panel();
         panel.view = new FrameLayout(this);
-        panel.view.setBackgroundColor(0xE6000000);
+        panel.view.setBackgroundColor(0x8C06143D);
         panel.view.setVisibility(View.GONE);
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -441,22 +452,36 @@ public class PlayerActivity extends AppCompatActivity {
     private void addPanel(FrameLayout root, Panel panel) {
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 dp(340), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
-        params.topMargin = dp(64);
+        params.topMargin = dp(56);
+        params.bottomMargin = dp(84);
         root.addView(panel.view, params);
     }
 
     private void togglePanel(Panel panel) {
         if (panel == null) return;
         boolean show = panel.view.getVisibility() != View.VISIBLE;
-        if (channelsPanel != null) channelsPanel.view.setVisibility(View.GONE);
-        if (episodesPanel != null) episodesPanel.view.setVisibility(View.GONE);
+        hidePanels();
         if (!show) return;
         panel.view.setVisibility(View.VISIBLE);
+        panel.view.setTranslationX(dp(340));
+        panel.view.animate().translationX(0f).setDuration(240L).start();
         panel.adapter.notifyDataSetChanged();
         int current = panel == channelsPanel ? chIndex : epIndex;
         int at = panel.shown.indexOf(current);
         panel.list.setSelection(Math.max(0, at - 3));
         panel.list.requestFocus();
+    }
+
+    /** Ferme les panneaux avec un glissement vers le bord. */
+    private void hidePanels() {
+        slideOut(channelsPanel);
+        slideOut(episodesPanel);
+    }
+
+    private void slideOut(final Panel panel) {
+        if (panel == null || panel.view.getVisibility() != View.VISIBLE) return;
+        panel.view.animate().translationX(dp(340)).setDuration(200L)
+                .withEndAction(() -> panel.view.setVisibility(View.GONE)).start();
     }
 
     private boolean panelOpen() {
@@ -465,6 +490,21 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     // ---------- commandes
+
+    private void addToBar(View view) {
+        if (barHost == null) return;
+        if (barHost == fallbackBar) barHost.addView(view);
+        else barHost.addView(view, Math.min(barSlot++, barHost.getChildCount()));
+    }
+
+    private void seekBy(long deltaMs) {
+        if (player == null) return;
+        long target = player.getCurrentPosition() + deltaMs;
+        long duration = player.getDuration();
+        if (duration > 0) target = Math.min(target, duration - 1000L);
+        player.seekTo(Math.max(0L, target));
+        showBanner(deltaMs < 0 ? "⏪ −10 s" : "⏩ +10 s");
+    }
 
     private void togglePlayPause() {
         if (player == null) return;
@@ -479,7 +519,6 @@ public class PlayerActivity extends AppCompatActivity {
                 AspectRatioFrameLayout.RESIZE_MODE_ZOOM};
         String[] labels = {"Ajusté", "Étiré", "Rempli"};
         playerView.setResizeMode(modes[resizeIndex]);
-        button.setText("⛶ " + labels[resizeIndex]);
         showBanner("Format : " + labels[resizeIndex]);
     }
 
@@ -620,21 +659,26 @@ public class PlayerActivity extends AppCompatActivity {
     private Button makeButton(String text) {
         Button b = new Button(this);
         b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(16);
         b.setTextColor(new ColorStateList(
                 new int[][]{{android.R.attr.state_focused}, {}},
-                new int[]{0xFF10224F, Color.WHITE}));
-        // Cadre doré visible quand le bouton est sélectionné à la télécommande.
+                new int[]{0xFF10224F, 0xEEFFFFFF}));
+        // Transparent par défaut ; cadre doré visible quand le bouton est sélectionné à la télécommande.
         StateListDrawable background = new StateListDrawable();
         background.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xFFF0CF85));
-        background.addState(new int[]{android.R.attr.state_pressed}, new ColorDrawable(0x88FFFFFF));
-        background.addState(new int[]{}, new ColorDrawable(0x44FFFFFF));
+        background.addState(new int[]{android.R.attr.state_pressed}, new ColorDrawable(0x55FFFFFF));
+        background.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));
         b.setBackground(background);
         b.setFocusable(true);
-        b.setMinWidth(dp(48));
-        b.setMinimumWidth(dp(48));
+        b.setPadding(dp(6), 0, dp(6), 0);
+        b.setMinWidth(dp(40));
+        b.setMinimumWidth(dp(40));
+        b.setMinHeight(dp(40));
+        b.setMinimumHeight(dp(40));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.leftMargin = dp(6);
+        p.leftMargin = dp(2);
         b.setLayoutParams(p);
         return b;
     }
@@ -788,8 +832,7 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     public void onBackPressed() {
         if (panelOpen()) {
-            if (channelsPanel != null) channelsPanel.view.setVisibility(View.GONE);
-            if (episodesPanel != null) episodesPanel.view.setVisibility(View.GONE);
+            hidePanels();
             return;
         }
         if (nextCard != null && nextCard.getVisibility() == View.VISIBLE) {
