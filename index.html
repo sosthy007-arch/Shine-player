@@ -1284,10 +1284,23 @@ $("connectXtream").onclick=async()=>{
    if(data&&typeof data==="object"){const values=Object.values(data);if(!values.length)return [];if(values.every(x=>x&&typeof x==="object"&&x.category_id!==undefined))return values}
    return null;
   };
+  // Décrit ce que le fournisseur a répondu, sans jamais afficher les identifiants.
+  const describeReceived=data=>{
+   const clean=t=>String(t).replace(/\s+/g," ").trim().split(credentials.password||"\u0000").join("***").split(credentials.username||"\u0000").join("***").slice(0,90);
+   if(data===null||data===undefined)return "aucune donnée";
+   if(typeof data==="string")return /<\s*(html|body|!doctype)/i.test(data)?"une page web":"le texte « "+clean(data)+" »";
+   if(Array.isArray(data))return "une liste vide";
+   if(typeof data==="object"){
+    const msg=["message","error","msg","status"].map(k=>data[k]).find(v=>typeof v==="string"&&v);
+    if(msg)return "le message « "+clean(msg)+" »";
+    const keys=Object.keys(data);return keys.length?"un objet ("+keys.slice(0,4).join(", ")+")":"un objet vide";
+   }
+   return "une valeur "+typeof data;
+  };
   const safeCategories=async(action,required)=>{
    let last=null;
    for(let attempt=0;attempt<2;attempt++){
-    try{const list=asList(await xtreamRequest(action));if(list)return list;last=Error("Catégories IPTV invalides ("+action+").")}
+    try{const raw=await xtreamRequest(action),list=asList(raw);if(list)return list;last=Error("Catégories IPTV invalides ("+action+") : le fournisseur a répondu "+describeReceived(raw)+".")}
     catch(error){last=error}
     if(attempt===0)await new Promise(r=>setTimeout(r,700));
    }
