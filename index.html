@@ -194,6 +194,9 @@ main{max-width:1500px;padding:18px}
 }
 
 
+/* Grands écrans / TV : l'accueil ne s'étire plus sur toute la largeur, les tuiles gardent des proportions normales. */
+@media(min-width:1100px){.dashboard-tiles{max-width:1100px;grid-template-rows:repeat(2,minmax(150px,210px))}.dash-tile{max-height:210px}}
+img{max-width:100%}
 .home-catalog-loading{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px auto 4px;max-width:1050px}
 .home-catalog-card{min-width:0;display:flex;flex-direction:column;gap:7px;padding:12px;background:#0b2057;border:1px solid #31569f;border-radius:9px;text-align:center}
 .home-catalog-card strong{font-size:12px;color:#dbe7ff;letter-spacing:.6px}.home-catalog-card span{font-size:11px;color:#b8c8ed;min-height:28px}.home-catalog-card b{font-size:15px;color:#fff}
@@ -1264,6 +1267,11 @@ $("connectXtream").onclick=async()=>{
   allLiveCategories=liveCats.map(x=>x.category_name||"Autres");allMovieCategories=vodCats.map(x=>x.category_name||"Autres");allSeriesCategories=seriesCats.map(x=>x.category_name||"Autres");
   save("live_categories",allLiveCategories);save("movie_categories",allMovieCategories);save("series_categories",allSeriesCategories);
   const uniqueAppend=(current,incoming,keyFn)=>{const seen=new Set(current.map(keyFn));for(const item of incoming){const k=keyFn(item);if(!seen.has(k)){seen.add(k);current.push(item);}}};
+  // Sur une TV, réécrire tout le catalogue (29 000+ chaînes) après CHAQUE catégorie fige l'appareil et le chargement
+  // des films/séries n'aboutit jamais : on groupe les sauvegardes et les rendus, avec une sauvegarde finale.
+  const throttled=(fn,ms)=>{let last=0,timer=null;const run=()=>{timer=null;last=Date.now();fn()};const t=()=>{if(timer)return;const wait=ms-(Date.now()-last);if(wait<=0)run();else timer=setTimeout(run,wait)};t.flush=()=>{if(timer){clearTimeout(timer);timer=null}last=Date.now();fn()};return t};
+  const persist={live:throttled(()=>save("channels",channels),6000),movies:throttled(()=>save("movies",movies),6000),series:throttled(()=>save("series",series),6000)};
+  const render={live:throttled(()=>renderAll("live"),2000),movies:throttled(()=>renderAll("movies"),2000),series:throttled(()=>renderAll("series"),2000)};
   const fetchCatalog=async(action,cats,key,onPart)=>{
    let done=0,nextIndex=0;const failures=[];
    const total=cats.length;const concurrency=Math.min(8,total);
@@ -1295,14 +1303,14 @@ $("connectXtream").onclick=async()=>{
    await Promise.all(Array.from({length:concurrency},()=>worker()));
    return failures;
   };
-  const finish=(key,failures,count,label)=>{window.shineCatalogLoading[key]=false;setTile(key,false);const id={Live:"liveLoading",Movie:"moviesLoading",Series:"seriesLoading"}[key],el=$(id);if(el){el.classList.add("hidden");el.style.display="none";}progress(key,failures.length?"Terminé avec erreurs":"Terminé",count+" "+label);renderAll();};
-  const liveFailures=await fetchCatalog("get_live_streams",liveCats,"Live",part=>{const mapped=part.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:ln.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||"",sourceId:String(x.stream_id??"")}));uniqueAppend(channels,mapped,x=>x.sourceId||x.url);save("channels",channels);renderAll("live");});
+  const finish=(key,failures,count,label)=>{const kk={Live:"live",Movie:"movies",Series:"series"}[key];persist[kk].flush();render[kk].flush();window.shineCatalogLoading[key]=false;setTile(key,false);const id={Live:"liveLoading",Movie:"moviesLoading",Series:"seriesLoading"}[key],el=$(id);if(el){el.classList.add("hidden");el.style.display="none";}progress(key,failures.length?"Terminé avec erreurs":"Terminé",count+" "+label);renderAll();};
+  const liveFailures=await fetchCatalog("get_live_streams",liveCats,"Live",part=>{const mapped=part.map(x=>({name:x.name||"Chaîne",url:streamProxyEndpoint(x.stream_id),streamType:"mpegts",categoryId:String(x.category_id??""),group:ln.get(String(x.category_id))||x.category_name||"TV",logo:x.stream_icon||"",sourceId:String(x.stream_id??"")}));uniqueAppend(channels,mapped,x=>x.sourceId||x.url);persist.live();render.live();});
   save("xtream",{server,credentials});if(sameAccount&&liveFailures.length){uniqueAppend(channels,previous.channels,x=>x.sourceId||x.url);save("channels",channels);}
   window.shineLiveFailures=liveFailures;finish("Live",liveFailures,channels.length,"chaînes");
-  const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});uniqueAppend(movies,mapped,x=>String(x.id));save("movies",movies);renderAll("movies");});
+  const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});uniqueAppend(movies,mapped,x=>String(x.id));persist.movies();render.movies();});
   if(sameAccount&&movieFailures.length){uniqueAppend(movies,previous.movies,x=>String(x.id));save("movies",movies);}
   window.shineMovieFailures=movieFailures;finish("Movie",movieFailures,movies.length,"films");
-  const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));uniqueAppend(series,mapped,x=>String(x.id));save("series",series);renderAll("series");});
+  const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));uniqueAppend(series,mapped,x=>String(x.id));persist.series();render.series();});
   if(sameAccount&&seriesFailures.length){uniqueAppend(series,previous.series,x=>String(x.id));save("series",series);}
   window.shineSeriesFailures=seriesFailures;finish("Series",seriesFailures,series.length,"séries");
   if(!liveFailures.length&&!movieFailures.length&&!seriesFailures.length&&channels.length&&movies.length&&series.length)save("catalog_owner",catalogOwnerKey());
