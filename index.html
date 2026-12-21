@@ -195,6 +195,9 @@ main{max-width:1500px;padding:18px}
 }
 
 
+/* Grands écrans / TV : l'accueil ne s'étire plus sur toute la largeur, les tuiles gardent des proportions normales. */
+@media(min-width:1100px){.dashboard-tiles{max-width:1100px;grid-template-rows:repeat(2,minmax(150px,210px))}.dash-tile{max-height:210px}}
+img{max-width:100%}
 .home-catalog-loading{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px auto 4px;max-width:1050px}
 .home-catalog-card{min-width:0;display:flex;flex-direction:column;gap:7px;padding:12px;background:#0b2057;border:1px solid #31569f;border-radius:9px;text-align:center}
 .home-catalog-card strong{font-size:12px;color:#dbe7ff;letter-spacing:.6px}.home-catalog-card span{font-size:11px;color:#b8c8ed;min-height:28px}.home-catalog-card b{font-size:15px;color:#fff}
@@ -1022,10 +1025,8 @@ h3,h4{color:#fff}
   <div class="plan"><h4>Abonnement annuel</h4><div class="price">7 000 FCFA</div><p class="muted">Valable 12 mois.</p></div>
   <div class="plan"><h4>Accès à vie</h4><div class="price">14 000 FCFA</div><p class="muted">Sans renouvellement.</p></div>
  </div>
- <h3>Moyens de paiement manuel</h3>
- <div class="panel"><strong>MTN Mobile Money</strong><div class="price">+242 06 896 01 84</div><button class="secondary" data-copy="+242068960184">Copier le numéro</button></div>
- <div class="panel"><strong>Airtel Money</strong><div class="price">+242 05 500 00 72</div><button class="secondary" data-copy="+242055000072">Copier le numéro</button></div>
- <div class="notice">Après le transfert, conservez votre reçu et contactez l'administrateur pour vérifier le paiement. Aucune activation automatique n'est effectuée ici.</div>
+ <h3>Moyens de paiement</h3>
+ <div class="notice">La saisie du numéro du client et le paiement sécurisé seront disponibles après l'activation de la passerelle de paiement. Aucun numéro personnel du propriétaire n'est affiché ici. Ne faites aucun transfert tant que le paiement sécurisé n'est pas disponible.</div>
  <p id="paymentStatus" class="muted"></p>
 </section>
 
