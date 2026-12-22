@@ -947,7 +947,7 @@ body.on-home main{max-width:none;padding:0;height:100vh;height:100dvh}
  <label>Adresse du serveur</label><input id="server" placeholder="http://serveur.com:8080">
  <label>Nom d'utilisateur</label><input id="username" placeholder="Votre identifiant" autocomplete="username">
  <label>Mot de passe</label><input id="password" type="password" placeholder="Votre mot de passe" autocomplete="current-password">
- <div class="row"><button id="connectXtream">Se connecter</button><button class="secondary" id="cancelXtream">Annuler</button></div>
+ <div class="row"><button id="connectXtream">Se connecter</button><button class="secondary" id="showM3uFromXtream" type="button">Importer M3U</button><button class="secondary" id="cancelXtream">Annuler</button></div>
  <div id="xtreamStatus" class="muted"></div>
 </section>
 
@@ -957,7 +957,7 @@ body.on-home main{max-width:none;padding:0;height:100vh;height:100dvh}
  <button id="loadM3u">Charger le lien</button>
  <p class="muted">Ou importer un fichier M3U depuis votre téléphone.</p>
  <input type="file" id="m3uFile" accept=".m3u,.m3u8,.txt">
- <button class="secondary" id="cancelM3u">Annuler</button>
+ <div class="row"><button class="secondary" id="showXtreamFromM3u" type="button">Connexion Xtream Codes</button><button class="secondary" id="cancelM3u">Annuler</button></div>
  <div id="m3uStatus" class="muted"></div>
 </section>
 
@@ -1058,7 +1058,7 @@ document.addEventListener("click",function(event){
  const button=event.target.closest("button");
  if(!button)return;
  const routes={
-  openPlaylistTile:"xtream",
+  openPlaylistTile:"m3u",
   settingsQuick:"settings",settingsLive:"settings",heroPremium:"payment",homeBrowse:"live",
   cancelXtream:"home",cancelM3u:"home"
  };
@@ -1263,12 +1263,14 @@ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>page(b.dataset.g
 document.querySelectorAll('.dash-tile[data-go="live"],.dash-tile[data-go="movies"],.dash-tile[data-go="series"]').forEach(tile=>{tile.onclick=()=>page(tile.dataset.go);});
 $("settingsQuick").onclick=()=>page("settings");
 $("settingsLive").onclick=()=>page("settings");
-$("openPlaylistTile").onclick=()=>openConnection();
+$("openPlaylistTile").onclick=()=>page("m3u");
 $("heroPremium").onclick=()=>page("payment");
 $("homeBrowse").onclick=()=>page("live");
-function openConnection(){page("xtream")}
+function openConnection(){page("m3u")}
 $("cancelXtream").onclick=()=>page("home");
 $("cancelM3u").onclick=()=>page("home");
+$("showM3uFromXtream").onclick=()=>page("m3u");
+$("showXtreamFromM3u").onclick=()=>page("xtream");
 $("copyDevice").onclick=async()=>{try{await navigator.clipboard.writeText(id);message("Identifiant copié.")}catch(e){message("Copiez manuellement : "+id)}};
 $("copyDevicePay").onclick=$("copyDevice").onclick;
 $("refreshDeviceStatus").onclick=()=>syncDevice();
