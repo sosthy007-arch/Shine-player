@@ -908,6 +908,7 @@ body.on-home main{max-width:none;padding:0;height:100vh;height:100dvh}
 #home .tile-live .tile-count,#home .dash-tile .tile-count{font-size:clamp(11px,2vh,15px);min-height:24px;padding:3px 12px}
 #home .dashboard-bottom{flex:none;margin-top:clamp(6px,1.6vh,14px);flex-wrap:wrap;gap:8px 14px}
 #home .dashboard-bottom .device{font-size:12px}
+.request-plan{margin-top:8px;width:100%}
 </style>
 
 </head>
@@ -1036,10 +1037,11 @@ body.on-home main{max-width:none;padding:0;height:100vh;height:100dvh}
  <div class="device"><p>Identifiant de cet appareil</p><strong id="deviceIdPay"></strong><div class="muted" id="devicePayStatus">Vérification du statut...</div>
   <div class="row" style="margin-top:10px"><button class="secondary" id="copyDevicePay" type="button">Copier l'identifiant</button><button id="refreshDeviceStatus" type="button">Actualiser le statut</button></div></div>
  <div class="grid">
-  <div class="plan"><h4>Abonnement annuel</h4><div class="price">7 000 FCFA</div><p class="muted">Valable 12 mois.</p></div>
-  <div class="plan"><h4>Accès à vie</h4><div class="price">14 000 FCFA</div><p class="muted">Sans renouvellement.</p></div>
+  <div class="plan"><h4>Abonnement annuel</h4><div class="price">7 000 FCFA</div><p class="muted">Valable 12 mois.</p><button type="button" class="request-plan" data-plan="annual">Demander cet abonnement</button></div>
+  <div class="plan"><h4>Accès à vie</h4><div class="price">14 000 FCFA</div><p class="muted">Sans renouvellement.</p><button type="button" class="request-plan" data-plan="lifetime">Demander cet accès</button></div>
  </div>
- <h3>Moyens de paiement</h3>
+ <h3>Comment s'abonner</h3>
+ <p class="muted">Choisissez une formule ci-dessus : votre demande part au support avec l'identifiant de cet appareil déjà rempli. Nous vous répondons avec les moyens de paiement disponibles, puis nous activons votre appareil. Suivez la réponse avec le numéro de ticket reçu.</p>
  <div class="notice">La saisie du numéro du client et le paiement sécurisé seront disponibles après l'activation de la passerelle de paiement. Aucun numéro personnel du propriétaire n'est affiché ici. Ne faites aucun transfert tant que le paiement sécurisé n'est pas disponible.</div>
  <p id="paymentStatus" class="muted"></p>
 </section>
@@ -2680,9 +2682,21 @@ if(liveFullscreenButton)liveFullscreenButton.onclick=()=>$("fullscreenPlayer").c
  style.textContent="#shineSupportLayer{position:fixed;inset:0;z-index:10001;background:#000e;display:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#shineSupportLayer.show{display:flex;flex-direction:column}#shineSupportLayer .supportTop{height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#090909;border-bottom:1px solid #d8ad52;color:#d8ad52;font-weight:bold}#shineSupportLayer .supportTop button{background:#222;color:#fff;border:1px solid #555;padding:7px 12px}#shineSupportFrame{width:100%;height:calc(100% - 52px);border:0;background:#080808}";
  document.head.appendChild(style);
  const btn=document.getElementById("shineSupportOpen");
+ const SUPPORT_URL="https://sosthy007-arch.github.io/Shine-player/support.html";
  const layer=document.createElement("div");layer.id="shineSupportLayer";layer.innerHTML='<div class="supportTop"><span>SHINE PLAYER SUPPORT</span><button type="button" id="shineSupportClose">Fermer ✕</button></div><iframe id="shineSupportFrame" title="Messagerie SHINE PLAYER SUPPORT" src="https://sosthy007-arch.github.io/Shine-player/support.html"></iframe>';
  document.body.append(layer);
  if(btn)btn.addEventListener("click",()=>layer.classList.add("show"));
+ // Demande d'activation : ouvre le support avec la catégorie, le sujet et l'identifiant de l'appareil déjà remplis.
+ window.shineOpenSupport=(prefill)=>{
+  const frame=layer.querySelector("#shineSupportFrame");
+  if(prefill){const q=new URLSearchParams(prefill);frame.src=SUPPORT_URL+"?"+q.toString()}
+  layer.classList.add("show");
+ };
+ document.querySelectorAll(".request-plan").forEach(b=>b.addEventListener("click",()=>{
+  const plan=b.dataset.plan==="lifetime"?"Accès à vie (14 000 FCFA)":"Abonnement annuel (7 000 FCFA)";
+  const id=($("deviceIdPay")&&$("deviceIdPay").textContent||"").trim();
+  window.shineOpenSupport({category:"Paiement / abonnement",subject:"Demande d'activation : "+plan,message:"Bonjour, je souhaite activer : "+plan+".\nIdentifiant de mon appareil : "+(id||"(à compléter)")+"\nMerci de m'indiquer les moyens de paiement disponibles."});
+ }));
  layer.querySelector("#shineSupportClose").addEventListener("click",()=>layer.classList.remove("show"));
 })();
 

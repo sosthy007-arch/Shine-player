@@ -12,6 +12,13 @@
 <div class="foot">SHINE PLAYER SUPPORT · Assistance client</div></main>
 <script>
 const API="https://shine-player-backend.onrender.com";
+/* Préremplissage depuis l'application (page Abonnement) : catégorie, sujet et message. */
+window.addEventListener("DOMContentLoaded",()=>{try{const q=new URLSearchParams(location.search),f=document.getElementById("newForm");if(!f)return;
+ const cat=q.get("category"),sub=q.get("subject"),msg=q.get("message");
+ if(cat){for(const o of f.category.options){if(o.value===cat||o.text===cat){f.category.value=o.value||o.text;break}}}
+ if(sub)f.subject.value=sub.slice(0,120);
+ if(msg)f.message.value=msg.slice(0,3000);
+}catch(e){}});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let currentTicket=null,currentEmail=null;
