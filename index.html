@@ -887,10 +887,31 @@ h3,h4{color:#fff}
 .set-tile.danger .set-ico{color:#ff9d9d}
 .set-tile:hover,.set-tile:focus-visible,.set-tile:active{background:var(--panel2)!important;border-color:#fff!important;outline:0;box-shadow:none}
 .settings-note{margin:14px 2px 0;font-size:12.5px;line-height:1.5}
+
+/* ===== Accueil : une seule page, sans défilement, tuiles alignées (TV, téléphone, web) ===== */
+body.on-home{overflow:hidden}
+body.on-home header{display:none}
+body.on-home footer{display:none}
+body.on-home #message{position:fixed;left:0;right:0;bottom:0;z-index:30;min-height:0;padding:6px 14px;background:#06143df0;pointer-events:none;text-align:center}
+body.on-home #message:empty{display:none}
+body.on-home main{max-width:none;padding:0;height:100vh;height:100dvh}
+#home.dashboard-home{display:flex;flex-direction:column;box-sizing:border-box;height:100vh;height:100dvh;min-height:0;border-radius:0;padding:clamp(8px,2vh,18px) clamp(10px,2.2vw,30px)}
+#home .dashboard-top{flex:none;justify-content:flex-start;padding:0 0 clamp(6px,1.6vh,16px)}
+#home .dashboard-top .logo{font-size:clamp(18px,4.2vh,30px)}
+#home .dashboard-tiles{flex:1 1 auto;min-height:0;width:100%;max-width:1100px;margin:0 auto;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(8px,1.8vh,16px)}
+#home .dash-tile,#home .tile-live{grid-column:auto;grid-row:auto;display:grid;grid-template-rows:auto auto auto 34px;align-content:center;justify-items:center;row-gap:clamp(2px,.8vh,8px);min-height:0;max-height:none;padding:4px 6px;overflow:hidden}
+#home .dash-tile .tile-symbol,#home .tile-live .tile-symbol{display:flex;align-items:center;justify-content:center;width:clamp(28px,8vh,54px);height:clamp(28px,8vh,54px);font-size:0;color:var(--gold)}
+#home .tile-symbol svg{width:100%;height:100%}
+#home .dash-tile.is-loading .tile-symbol svg{display:none}
+#home .dash-tile strong,#home .tile-live strong{font-size:clamp(13px,3.2vh,24px);line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .dash-tile small{font-size:clamp(9px,1.7vh,13px);line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .tile-live .tile-count,#home .dash-tile .tile-count{font-size:clamp(11px,2vh,15px);min-height:24px;padding:3px 12px}
+#home .dashboard-bottom{flex:none;margin-top:clamp(6px,1.6vh,14px);flex-wrap:wrap;gap:8px 14px}
+#home .dashboard-bottom .device{font-size:12px}
 </style>
 
 </head>
-<body>
+<body class="on-home">
 <header>
  <div class="logo">SHINE <span>PLAYER</span></div>
  <div style="display:flex;gap:8px"><button class="secondary" id="homeButton" data-go="home" aria-label="Accueil">⌂ Accueil</button><button class="secondary" id="settingsQuick" aria-label="Paramètres">⚙</button></div>
@@ -898,21 +919,14 @@ h3,h4{color:#fff}
 
 <main>
 <section id="home" class="dashboard-home">
- <div class="dashboard-top">
-  <div class="dashboard-shortcuts">
-   <button class="dash-icon" id="openXtream" title="Connexion Xtream">⌁</button>
-   <button class="dash-icon" id="openM3u" title="Playlist M3U">▣</button>
-   <button class="dash-icon" id="heroConnect" title="Changer de playlist">↻</button>
-   <button class="dash-icon" id="dashSettings" data-go="settings" title="Paramètres">⚙</button>
-  </div>
- </div>
+ <div class="dashboard-top"><div class="logo">SHINE <span>PLAYER</span></div></div>
  <div class="dashboard-tiles">
-  <button class="dash-tile tile-live" data-go="live"><span class="tile-symbol">▣</span><strong>LIVE TV</strong><small>TV EN DIRECT</small><span class="tile-count" id="homeLiveCount">0 chaîne</span></button>
-  <button class="dash-tile tile-movies" data-go="movies"><span class="tile-symbol">▶</span><strong>MOVIES</strong><small>FILMS</small><span class="tile-count" id="homeMovieCount">0 film</span></button>
-  <button class="dash-tile tile-series" data-go="series"><span class="tile-symbol">▤</span><strong>SERIES</strong><small>SÉRIES</small><span class="tile-count" id="homeSeriesCount">0 série</span></button>
-  <button class="dash-tile tile-catchup" data-go="favorites"><span class="tile-symbol">◷</span><strong>CATCH UP</strong><small>FAVORIS</small></button>
-  <button class="dash-tile tile-playlist" id="openPlaylistTile"><span class="tile-symbol">▤</span><strong>PLAYLIST</strong><small>CONNEXION</small></button>
-  <button class="dash-tile tile-settings" data-go="settings"><span class="tile-symbol">⚙</span><strong>SETTINGS</strong><small>PARAMÈTRES</small></button>
+  <button class="dash-tile tile-live" data-go="live"><span class="tile-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="38" height="26" rx="4"/><path d="M17 42h14M24 35v7"/></svg></span><strong>LIVE TV</strong><small>TV EN DIRECT</small><span class="tile-count" id="homeLiveCount">0 chaîne</span></button>
+  <button class="dash-tile tile-movies" data-go="movies"><span class="tile-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M20 16l14 8-14 8z" fill="currentColor"/></svg></span><strong>MOVIES</strong><small>FILMS</small><span class="tile-count" id="homeMovieCount">0 film</span></button>
+  <button class="dash-tile tile-series" data-go="series"><span class="tile-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="16" width="36" height="26" rx="4"/><path d="M12 9h24M17 3h14"/></svg></span><strong>SERIES</strong><small>SÉRIES</small><span class="tile-count" id="homeSeriesCount">0 série</span></button>
+  <button class="dash-tile tile-catchup" data-go="favorites"><span class="tile-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M24 13v11l8 5"/></svg></span><strong>CATCH UP</strong><small>FAVORIS</small></button>
+  <button class="dash-tile tile-playlist" id="openPlaylistTile"><span class="tile-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h32M8 24h22M8 36h22"/><path d="M34 28l9 6-9 6z" fill="currentColor"/></svg></span><strong>PLAYLIST</strong><small>CONNEXION</small></button>
+  <button class="dash-tile tile-settings" data-go="settings"><span class="tile-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></svg></span><strong>SETTINGS</strong><small>PARAMÈTRES</small></button>
  </div>
  <div id="homeCatalogLoading" class="home-catalog-loading hidden" aria-hidden="true">
   <span id="homeLiveStatus">En attente…</span><span id="homeMovieStatus">En attente…</span><span id="homeSeriesStatus">En attente…</span>
@@ -1044,8 +1058,8 @@ document.addEventListener("click",function(event){
  const button=event.target.closest("button");
  if(!button)return;
  const routes={
-  openXtream:"xtream",openM3u:"m3u",openPlaylistTile:"xtream",heroConnect:"xtream",
-  settingsQuick:"settings",dashSettings:"settings",settingsLive:"settings",heroPremium:"payment",homeBrowse:"live",
+  openPlaylistTile:"xtream",
+  settingsQuick:"settings",settingsLive:"settings",heroPremium:"payment",homeBrowse:"live",
   cancelXtream:"home",cancelM3u:"home"
  };
  let target=button.dataset.go||button.dataset.page||routes[button.id];
@@ -1082,7 +1096,9 @@ function saveToDevice(key,value){
 }
 function save(key,value){
  let localSaved=true;
- try{localStorage.setItem("shine_"+key,JSON.stringify(value));}catch(e){localSaved=false;}
+ // Un gros catalogue (milliers d'entrées) dépasse le quota de localStorage : on évite de le sérialiser deux fois, il va dans IndexedDB seul.
+ if(Array.isArray(value)&&value.length>4000){try{localStorage.removeItem("shine_"+key)}catch(e){}localSaved=false}
+ else{try{localStorage.setItem("shine_"+key,JSON.stringify(value));}catch(e){localSaved=false;}}
  saveToDevice(key,value).catch(()=>{if(!localSaved)message("Espace de stockage insuffisant sur cet appareil.");});
  return localSaved;
 }
@@ -1226,6 +1242,7 @@ function page(name,addHistory=true){
  if(name!=="movies"){stopMediaPlayback("movie");closeMovieDetails()}
  if(name!=="series"){stopMediaPlayback("series");const details=$("seriesDetailOverlay");if(details)details.classList.add("hidden");}
  pages.forEach(p=>$(p).classList.toggle("hidden",p!==name));
+ document.body.classList.toggle("on-home",name==="home");window.scrollTo(0,0);
  if(name==="favorites")renderFavorites();
  if(name==="payment")syncDevice();
  const key={live:"Live",movies:"Movie",series:"Series"}[name];
@@ -1247,12 +1264,9 @@ document.querySelectorAll('.dash-tile[data-go="live"],.dash-tile[data-go="movies
 $("settingsQuick").onclick=()=>page("settings");
 $("settingsLive").onclick=()=>page("settings");
 $("openPlaylistTile").onclick=()=>openConnection();
-$("heroConnect").onclick=()=>openConnection();
 $("heroPremium").onclick=()=>page("payment");
 $("homeBrowse").onclick=()=>page("live");
 function openConnection(){page("xtream")}
-$("openXtream").onclick=()=>page("xtream");
-$("openM3u").onclick=()=>page("m3u");
 $("cancelXtream").onclick=()=>page("home");
 $("cancelM3u").onclick=()=>page("home");
 $("copyDevice").onclick=async()=>{try{await navigator.clipboard.writeText(id);message("Identifiant copié.")}catch(e){message("Copiez manuellement : "+id)}};
@@ -1426,20 +1440,26 @@ $("connectXtream").onclick=async()=>{
   save("live_categories",allLiveCategories);save("movie_categories",allMovieCategories);save("series_categories",allSeriesCategories);
   const uniqueAppend=(current,incoming,keyFn)=>{const seen=new Set(current.map(keyFn));for(const item of incoming){const k=keyFn(item);if(!seen.has(k)){seen.add(k);current.push(item);}}};
   // Ajout rapide : l'ensemble des clés est conservé entre deux lots, au lieu d'être reconstruit à chaque catégorie.
+  // Objets du catalogue allégés (60 000 films tiennent alors dans la mémoire d'une TV) ; le détail complet est demandé à l'ouverture de la fiche.
+  const slimText=t=>{t=String(t||"");return t.length>160?t.slice(0,157)+"…":t};
+  const slimPosters=a=>{const out=[];for(const u of a){if(u&&typeof u==="string"&&!out.includes(u))out.push(u);if(out.length>=2)break}return out};
+  // Appareil à faible mémoire (TV sans écran tactile, ou peu de RAM) : pas d'appel unique géant, sauvegarde seulement à la fin de chaque catalogue.
+  const lowMemory=(()=>{try{const dm=navigator.deviceMemory;if(dm&&dm<=2)return true;return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&navigator.maxTouchPoints===0)}catch(e){return false}})();
   const seenByList=new WeakMap();
   const appendFast=(current,incoming,keyFn)=>{let seen=seenByList.get(current);if(!seen){seen=new Set(current.map(keyFn));seenByList.set(current,seen)}for(const item of incoming){const k=keyFn(item);if(!seen.has(k)){seen.add(k);current.push(item)}}};
   // Écriture sur l'appareil et affichage au plus toutes les 1,5 s : avant, la liste entière était réécrite après chaque catégorie.
   const listFor={Live:["channels",()=>channels,"live"],Movie:["movies",()=>movies,"movies"],Series:["series",()=>series,"series"]},flushTimers={};
   const flush=(key,now)=>{
-   const run=()=>{flushTimers[key]=null;const [name,get,view]=listFor[key];save(name,get());renderAll(view)};
-   if(now){if(flushTimers[key]){clearTimeout(flushTimers[key]);flushTimers[key]=null}run();return}
-   if(!flushTimers[key])flushTimers[key]=setTimeout(run,1500);
+   const run=final=>{flushTimers[key]=null;const [name,get,view]=listFor[key];if(final)save(name,get());renderAll(view)};
+   if(now){if(flushTimers[key]){clearTimeout(flushTimers[key]);flushTimers[key]=null}run(true);return}
+   if(!flushTimers[key])flushTimers[key]=setTimeout(()=>run(false),lowMemory?4000:1500);
   };
   const bulkNote={};
   const fetchCatalog=async(action,cats,key,onPart)=>{
    const label=key==="Live"?" chaînes":key==="Movie"?" films":" séries";
    // 1) Un seul appel pour tout le catalogue (compressé par le serveur) : bien plus rapide que des centaines d'appels par catégorie.
    try{
+    if(lowMemory)throw Error("appareil à faible mémoire : chargement par catégorie");
     progress(key,"Téléchargement…","0"+label);
     const all=await xtreamRequest(action,{},75000);
     if(Array.isArray(all)&&all.length){
@@ -1457,7 +1477,7 @@ $("connectXtream").onclick=async()=>{
    }catch(e){bulkNote[key]=e&&e.message||"appel unique impossible";console.warn("SHINE catalogue : appel unique impossible ("+action+"), chargement par catégorie.",e&&e.message)}
    // 2) Repli : une requête par catégorie.
    let done=0,nextIndex=0;const failures=[];
-   const total=cats.length;const concurrency=Math.min(4,total);
+   const total=cats.length;const concurrency=Math.min(lowMemory?3:4,total);
    progress(key,"Chargement parallèle…","0 contenu");
    const worker=async()=>{
     while(true){
@@ -1494,13 +1514,13 @@ $("connectXtream").onclick=async()=>{
   return liveFailures;
   };
   const movieTask=async()=>{
-  const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:[x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});appendFast(movies,mapped,x=>String(x.id));flush("Movie");});
+  const movieFailures=await fetchCatalog("get_vod_streams",vodCats,"Movie",part=>{const mapped=part.map(x=>{const ext=String(x.container_extension||"mp4").replace(/[^a-z0-9]/gi,"").toLowerCase()||"mp4";return {name:x.name||"Film",id:x.stream_id,url:streamProxyEndpoint(x.stream_id,"movie",ext),extension:ext,group:mn.get(String(x.category_id))||x.category_name||"Films",logo:x.stream_icon||x.movie_image||x.cover_big||x.cover||x.backdrop_path||"",posterFallbacks:slimPosters([x.stream_icon,x.movie_image,x.cover_big,x.cover,x.backdrop_path]),plot:slimText(x.plot||x.description||x.overview),genre:x.genre||"",year:x.year||x.releaseDate||x.releasedate||"",rating:x.rating||""};});appendFast(movies,mapped,x=>String(x.id));flush("Movie");});
   if(sameAccount&&movieFailures.length){uniqueAppend(movies,previous.movies,x=>String(x.id));save("movies",movies);}
   window.shineMovieFailures=movieFailures;finish("Movie",movieFailures,movies.length,"films");
   return movieFailures;
   };
   const seriesTask=async()=>{
-  const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:[x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path],plot:x.plot||x.description||x.overview||"",genre:x.genre||"",year:x.year||"",rating:x.rating||""}));appendFast(series,mapped,x=>String(x.id));flush("Series");});
+  const seriesFailures=await fetchCatalog("get_series",seriesCats,"Series",part=>{const mapped=part.map(x=>({name:x.name||"Série",id:x.series_id,group:sn.get(String(x.category_id))||x.category_name||"Séries",logo:x.cover||x.cover_big||x.stream_icon||x.movie_image||"",posterFallbacks:slimPosters([x.cover,x.cover_big,x.stream_icon,x.movie_image,x.backdrop_path]),plot:slimText(x.plot||x.description||x.overview),genre:x.genre||"",year:x.year||"",rating:x.rating||""}));appendFast(series,mapped,x=>String(x.id));flush("Series");});
   if(sameAccount&&seriesFailures.length){uniqueAppend(series,previous.series,x=>String(x.id));save("series",series);}
   window.shineSeriesFailures=seriesFailures;finish("Series",seriesFailures,series.length,"séries");
   return seriesFailures;
@@ -2430,8 +2450,22 @@ sanitizeStored();
 const saved=read("xtream",null);
 if(saved&&saved.server&&saved.credentials){server=saved.server;credentials=saved.credentials;$("server").value=server;$("username").value=credentials.username;$("password").value=credentials.password}
 renderAll();
-restoreDeviceCatalogs().finally(()=>renderAll());
+restoreDeviceCatalogs().finally(()=>{renderAll();setTimeout(shineResumeCatalogs,2500)});
 syncDevice();
+/* Chargement en arrière-plan : si les catalogues sont incomplets (chargement interrompu, application fermée par le système),
+   il reprend tout seul au démarrage et au retour dans l'application, sans que l'utilisateur ait à toucher quoi que ce soit. */
+window.shineAutoTried=0;
+function shineResumeCatalogs(){
+ try{
+  if(window.shineAutoTried>=3||!server||!credentials||!credentials.username)return;
+  const l=window.shineCatalogLoading||{};if(l.Live||l.Movie||l.Series)return;
+  if($("home").classList.contains("hidden"))return;
+  const complete=read("catalog_owner",null)===catalogOwnerKey()&&channels.length>0&&movies.length>0&&series.length>0;
+  if(complete)return;
+  window.shineAutoTried++;$("connectXtream").click();
+ }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(shineResumeCatalogs,1000)});
 
 /* Rotation mobile : paysage pendant le plein écran des trois lecteurs. */
 async function shineLockLandscape(){

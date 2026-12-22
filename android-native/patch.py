@@ -8,6 +8,8 @@ gradle = app / "build.gradle"
 m = manifest.read_text(encoding="utf-8")
 if "usesCleartextTraffic" not in m:
     m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+if "largeHeap" not in m:
+    m = m.replace("<application", '<application android:largeHeap="true"', 1)
 if "PlayerActivity" not in m:
     activity = ('    <activity android:name=".PlayerActivity" android:exported="false"'
                 ' android:theme="@style/AppTheme.NoActionBar"'
@@ -26,6 +28,7 @@ if "LEANBACK_LAUNCHER" not in m:
 if "android:banner" not in m:
     m = m.replace("<application", '<application android:banner="@drawable/tv_banner"', 1)
 assert "PlayerActivity" in m and "usesCleartextTraffic" in m, "manifeste non modifié"
+assert "largeHeap" in m, "largeHeap non appliqué"
 assert "LEANBACK_LAUNCHER" in m and "android:banner" in m and "android.software.leanback" in m, "Android TV non appliqué"
 manifest.write_text(m, encoding="utf-8")
 
