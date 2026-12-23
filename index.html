@@ -1312,7 +1312,39 @@ function apiUrl(action,extra={}){
  Object.entries(extra).forEach(([k,v])=>u.searchParams.set(k,String(v)));
  return u.toString();
 }
+/* ===== Appels directs au fournisseur (APK) =====
+   Dans l'APK, les appels Xtream (catalogues, fiches) partent directement vers le fournisseur grâce au réseau natif d'Android
+   (aucune restriction CORS ni http/https). Le serveur Render n'est alors plus du tout sollicité, ce qui économise sa bande passante.
+   En cas d'échec (redirection http vers https, refus, erreur réseau), on retombe sur le serveur comme avant. */
+window.shineRoute="";
+function isNativeApp(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}}
+async function directXtream(action,extra,timeoutMs){
+ const http=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+ if(!isNativeApp()||!http||typeof http.request!=="function"||!server||!credentials)return undefined;
+ let base;try{base=new URL(server)}catch(e){return undefined}
+ if(base.protocol!=="http:"&&base.protocol!=="https:")return undefined;
+ const u=new URL(base.origin+base.pathname.replace(/\/+$/,"")+"/player_api.php");
+ u.searchParams.set("username",credentials.username);u.searchParams.set("password",credentials.password);
+ if(action)u.searchParams.set("action",action);
+ for(const k of ["series_id","vod_id","category_id"]){if(extra[k]!==undefined)u.searchParams.set(k,String(extra[k]))}
+ const res=await http.request({url:u.toString(),method:"GET",headers:{"User-Agent":"VLC/3.0.20 LibVLC/3.0.20","Accept":"application/json, */*"},connectTimeout:15000,readTimeout:timeoutMs,responseType:"text"});
+ if(!res||res.status<200||res.status>=300)return undefined;
+ let data=res.data;
+ if(typeof data==="string"){try{data=JSON.parse(data)}catch(e){return undefined}}
+ return data==null?undefined:data;
+}
 async function xtreamRequest(action,extra={},timeoutMs=45000){
+ if(isNativeApp()){
+  try{
+   const blocked=deviceBlockReason();if(blocked)throw Object.assign(Error(blocked),{shineFinal:true});
+   const direct=await directXtream(action,extra,timeoutMs);
+   if(direct!==undefined){
+    if(direct&&direct.user_info&&Number(direct.user_info.auth)===0)throw Object.assign(Error("Identifiants refusés"),{shineFinal:true});
+    window.shineRoute="direct";return direct;
+   }
+  }catch(e){if(e&&e.shineFinal)throw e}
+ }
+ window.shineRoute="serveur";
  const controller=typeof AbortController!=="undefined"?new AbortController():null;
  const timeout=controller?setTimeout(()=>controller.abort(),timeoutMs):null;
  try{
@@ -1459,7 +1491,7 @@ $("connectXtream").onclick=async()=>{
    const label=key==="Live"?" chaînes":key==="Movie"?" films":" séries";
    // 1) Un seul appel pour tout le catalogue (compressé par le serveur) : bien plus rapide que des centaines d'appels par catégorie.
    try{
-    if(lowMemory)throw Error("appareil à faible mémoire : chargement par catégorie");
+    if(lowMemory||isNativeApp())throw Error("chargement par catégorie");
     progress(key,"Téléchargement…","0"+label);
     const all=await xtreamRequest(action,{},75000);
     if(Array.isArray(all)&&all.length){
@@ -1536,7 +1568,7 @@ $("connectXtream").onclick=async()=>{
   if(!channels.length)empties.push("aucune chaîne ("+why("Live",liveFailures)+")");
   if(!movies.length)empties.push("aucun film ("+why("Movie",movieFailures)+")");
   if(!series.length)empties.push("aucune série ("+why("Series",seriesFailures)+")");
-  $("xtreamStatus").textContent=empties.length?"Le fournisseur n'a renvoyé : "+empties.join(" ; ")+". Réessayez avec l'actualisation (↻) ou vérifiez votre abonnement.":"Chargement terminé : TV, films et séries.";
+  $("xtreamStatus").textContent=empties.length?"Le fournisseur n'a renvoyé : "+empties.join(" ; ")+". Réessayez avec l'actualisation (↻) ou vérifiez votre abonnement.":"Chargement terminé : TV, films et séries."+(isNativeApp()?(window.shineRoute==="direct"?" Chargé directement chez le fournisseur.":" Chargé via le serveur SHINE PLAYER."):"");
   if(empties.length)message($("xtreamStatus").textContent);
  }catch(e){$("xtreamStatus").textContent="Connexion impossible : "+e.message+". Vérifiez les informations ou la disponibilité de l'API du fournisseur.";if(forceRefresh)message($("xtreamStatus").textContent)}
  finally{$("connectXtream").disabled=false}
